@@ -846,6 +846,84 @@
   #rulerPanel .rrSnap input{
     width:13px;height:13px;margin:0;accent-color:#6ee7ff;cursor:pointer;
   }
+  /* ★ 鱼眼开关（跟滑杆同一行，不靠右） */
+  #rulerPanel .rrFishOn{
+    display:flex;align-items:center;gap:5px;margin:0;
+    color:#c9c9d9;cursor:pointer;font-size:11px;white-space:nowrap;
+  }
+  #rulerPanel .rrFishOn input{
+    width:13px;height:13px;margin:0;accent-color:#6ee7ff;cursor:pointer;
+  }
+  #rulerPanel input[type=range]:disabled{opacity:.3;cursor:default;}
+  #rulerPanel input[type=range]:disabled::-webkit-slider-thumb{box-shadow:none;}
+
+  /* ★ Tab：色阶预览面板（纯显示层，不改像素） */
+  #levelsPanel{
+    position:fixed;top:18px;left:50%;transform:translateX(-50%);
+    display:none;flex-direction:column;gap:7px;
+    width:352px;padding:10px 13px 9px;border-radius:12px;
+    background:var(--panel);
+    backdrop-filter:blur(14px) saturate(1.4);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    border:1px solid var(--line);
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+    z-index:24;user-select:none;font-size:12px;
+  }
+  #levelsPanel .lvHead{display:flex;align-items:center;gap:9px;}
+  #levelsPanel .lvTitle{
+    font-size:12px;font-weight:600;letter-spacing:.02em;color:#e9e9f0;white-space:nowrap;
+  }
+  #levelsPanel .lvChk{
+    display:flex;align-items:center;gap:4px;color:#c9c9d9;cursor:pointer;
+    font-size:11px;white-space:nowrap;
+  }
+  #levelsPanel .lvChk input{width:13px;height:13px;margin:0;accent-color:#6ee7ff;cursor:pointer;}
+  #levelsPanel .lvLabel{color:#9a9aad;font-size:11px;white-space:nowrap;margin-left:2px;}
+  #levelsPanel .lvGap{flex:1;}
+  #levelsPanel input[type=range]{
+    -webkit-appearance:none;appearance:none;height:3px;border-radius:2px;
+    background:rgba(255,255,255,.16);outline:none;cursor:pointer;flex:1;min-width:56px;
+  }
+  #levelsPanel input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:#e9e9f0;border:none;cursor:pointer;
+    box-shadow:0 0 0 3px rgba(110,231,255,.25);
+  }
+  #levelsPanel input[type=range]:disabled{opacity:.3;cursor:default;}
+  #levelsPanel input[type=range]:disabled::-webkit-slider-thumb{box-shadow:none;}
+  #levelsPanel #lvCountV{
+    color:#b9b9c9;font-style:normal;min-width:14px;text-align:right;
+    font-variant-numeric:tabular-nums;
+  }
+  #levelsPanel #lvClose{
+    width:20px;height:20px;flex:0 0 auto;border-radius:6px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:#c9c9d9;font-size:13px;line-height:1;padding:0;font-family:inherit;
+  }
+  #levelsPanel #lvClose:hover{background:rgba(255,255,255,.13);color:#fff;}
+  #levelsPanel .lvRampWrap{
+    position:relative;height:46px;border-radius:8px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.12);
+    background:rgba(0,0,0,.35);cursor:ew-resize;touch-action:none;
+  }
+  #levelsPanel #lvRamp{display:block;width:100%;height:46px;}
+  #levelsPanel .lvMark{
+    position:absolute;top:0;bottom:0;width:11px;margin-left:-5.5px;
+    cursor:ew-resize;pointer-events:none;
+  }
+  #levelsPanel .lvMark::before{
+    content:'';position:absolute;left:5px;top:0;bottom:0;width:1px;
+    background:rgba(110,231,255,.85);box-shadow:0 0 6px rgba(110,231,255,.55);
+  }
+  #levelsPanel .lvRampWrap.lvOff{opacity:.55;cursor:default;}
+  #levelsPanel.lv-no-levels .lvLabel,
+  #levelsPanel.lv-no-levels #lvCountV{opacity:.45;}
+  #levelsPanel .lvMark::after{
+    content:'';position:absolute;left:1px;top:2px;
+    border-left:4.5px solid transparent;border-right:4.5px solid transparent;
+    border-top:6px solid rgba(110,231,255,.95);
+  }
+  #levelsPanel .lvHint{color:#8d8da0;font-size:10.5px;}
 
 
     #cropDialog{
@@ -1299,6 +1377,7 @@
      #hint 不在列表里，因此始终保留。 */
   body.ui-hidden #ui,
   body.ui-hidden #customPanel,
+  body.ui-hidden #levelsPanel,
   body.ui-hidden #layersPanel {
     display: none !important;
   }
@@ -1411,8 +1490,53 @@
     <input id="rrCount" type="range" min="2" max="24" value="6">
     <i>6</i>
   </div>
-  <div class="rrHint">蓝点移动整体 · 彩色点单独调整消失点（Shift 锁定 0/45/90°）· 长按 W 临时不吸附</div>
+  <div class="rrRow" id="rrFishRow" style="display:none">
+    <span>鱼眼</span>
+    <label class="rrFishOn" title="透视引导线按球形弯曲：每条线都变弯，但仍汇于各自的灭点">
+      <input id="rrFishOn" type="checkbox">
+      <span>弯曲</span>
+    </label>
+    <input id="rrFish" type="range" min="0" max="100" value="65" disabled>
+    <i>65%</i>
+  </div>
+  <div class="rrHint" id="rrHint">蓝点移动整体 · 彩色点单独调整消失点（Shift 锁定 0/45/90°）· 长按 W 临时不吸附</div>
 </div>
+
+<!-- ★ Tab：色阶预览（只影响屏幕显示，导出 / 撤销都不受影响） -->
+<div id="levelsPanel">
+  <div class="lvHead">
+    <span class="lvTitle">色阶预览</span>
+    <label class="lvChk" title="只看有没有颜色：勾上就是无色（灰度）预览">
+      <input id="lvGray" type="checkbox" checked><span>灰度</span>
+    </label>
+    <label class="lvChk" title="把画面压成 N 个色阶（渐变变成一块块）；层数和范围都在下面调">
+      <input id="lvLevels" type="checkbox"><span>色阶</span>
+    </label>
+    <span class="lvGap"></span>
+    <span class="lvLabel">层数</span>
+    <input id="lvCount" type="range" min="2" max="12" step="1" value="4">
+    <i id="lvCountV">4</i>
+    <button id="lvClose" title="关闭（Tab）">×</button>
+  </div>
+  <div class="lvRampWrap" id="lvRampWrap">
+    <canvas id="lvRamp"></canvas>
+    <div id="lvMarks"></div>
+  </div>
+  <div class="lvHint" id="lvHint">拖动分隔线调整各色阶范围 · Tab 关闭预览</div>
+</div>
+
+<!-- 色阶所用的 SVG 滤镜：feColorMatrix 转灰度 + feComponentTransfer 阶梯化 -->
+<svg id="lvFilterSvg" width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <filter id="lvFilter" color-interpolation-filters="sRGB">
+    <feColorMatrix id="lvMatrix" type="matrix"
+      values="0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR id="lvFR" type="table" tableValues="0 1"/>
+      <feFuncG id="lvFG" type="table" tableValues="0 1"/>
+      <feFuncB id="lvFB" type="table" tableValues="0 1"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
 
 <div id="curvePanel" hidden>
   <div class="cpHead">
@@ -1793,7 +1917,7 @@
     <div class="hint-item"><kbd>空格</kbd><span class="hint-desc">平移（单击复位）</span></div>
     <div class="hint-item"><kbd>Ctrl+空格</kbd><span class="hint-desc">缩放画布</span></div>
     <div class="hint-item"><kbd>方向键</kbd><span class="hint-desc">微调 · Shift 10px</span></div>
-    <div class="hint-item"><kbd>Tab</kbd><span class="hint-desc">灰度预览</span></div>
+    <div class="hint-item"><kbd>Tab</kbd><span class="hint-desc">色阶预览</span></div>
     <div class="hint-item"><kbd>Esc</kbd><span class="hint-desc">取消当前操作</span></div>
   </div>
 
@@ -2601,18 +2725,43 @@ function resize() {
     /* 图层画布 / 锁定遮罩同步为固定尺寸 */
     for (const layer of layers) {
       if (layer.canvas.width !== bw || layer.canvas.height !== bh) {
+        /* ★ 给 canvas.width/height 赋值会立刻清空像素。
+           这里先把旧内容备份出来、重设尺寸后再贴回，
+           避免一次尺寸重设就把该图层的画全部丢掉。 */
+        let backup = null;
+        if (layer.canvas.width > 0 && layer.canvas.height > 0) {
+          backup = document.createElement('canvas');
+          backup.width = layer.canvas.width;
+          backup.height = layer.canvas.height;
+          backup.getContext('2d').drawImage(layer.canvas, 0, 0);
+        }
         layer.canvas.width = bw;
         layer.canvas.height = bh;
+        layer.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (backup) layer.ctx.drawImage(backup, 0, 0);
         layer.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       if (layer.lockMask &&
           (layer.lockMask.width !== bw || layer.lockMask.height !== bh)) {
-        layer.lockMask.width = bw;
-        layer.lockMask.height = bh;
-        const mc = layer.lockMask.getContext('2d');
+        const oldMask = layer.lockMask;
+        let maskBackup = null;
+        if (oldMask.width > 0 && oldMask.height > 0) {
+          maskBackup = document.createElement('canvas');
+          maskBackup.width = oldMask.width;
+          maskBackup.height = oldMask.height;
+          maskBackup.getContext('2d').drawImage(oldMask, 0, 0);
+        }
+        oldMask.width = bw;
+        oldMask.height = bh;
+        const mc = oldMask.getContext('2d');
         mc.setTransform(1, 0, 0, 1, 0, 0);
+        if (maskBackup) mc.drawImage(maskBackup, 0, 0);
       }
     }
+
+    /* ★ baseCvs 刚被重设（内容已清空），必须把活动图层的内容重新载入。
+       否则合成时活动图层读的是空的 baseCvs，看起来就是「这层的画没了」。 */
+    loadLayerToBase(getActiveLayer());
 
     /* 首次初始化：画布居中 */
     const cw = bw / dpr;
@@ -10352,6 +10501,7 @@ function toggleVisible(id) {
   l.visible = !l.visible;
   updateLayersUI();
   renderView();
+  warnIfLayersInvisible();
 }
 
 function toggleLocked(id) {
@@ -10363,17 +10513,125 @@ function toggleLocked(id) {
   showToast(l.locked ? '图层已锁定' : '图层已解锁');
 }
 
+/* 判断图层是否有非透明像素（走 96×96 缩略采样，开销很小）。
+   仅用于「剪贴蒙版」的后果提示。 */
+function layerHasPixels(layer) {
+  if (!layer) return false;
+  const src = getLayerCanvas(layer);
+  if (!src || !src.width || !src.height) return false;
+  try {
+    const n = 96;
+    const tmp = document.createElement('canvas');
+    tmp.width = n; tmp.height = n;
+    const tc = tmp.getContext('2d');
+    tc.drawImage(src, 0, 0, n, n);
+    const d = tc.getImageData(0, 0, n, n).data;
+    for (let i = 3; i < d.length; i += 4) if (d[i] > 8) return true;
+    return false;
+  } catch (e) {
+    return true;   /* 读不到就当作有内容，避免误报 */
+  }
+}
+
 function toggleClip(id) {
   const idx = layers.findIndex(ll => ll.id === id);
   if (idx < 0) return;
   if (idx === 0) { showToast('最底层图层不能设置剪贴蒙版'); return; }
   takeLayerSnapshot({ needPixels: false });
-  layers[idx].clip = !layers[idx].clip;
+  const layer = layers[idx];
+  layer.clip = !layer.clip;
+
+  /* ★ 剪贴蒙版靠「下方图层的 alpha」裁剪自己：
+     下方图层是空白时，本图层会被 100% 遮住 —— 整块画面看起来像是
+     「所有图层的画都消失了」，而图层列表完全正常，用户找不到原因。
+     这里在开启时主动提示（行为保持与 PS 一致，只加提示）。 */
+  if (layer.clip) {
+    let below = null;
+    for (let j = idx - 1; j >= 0; j--) {
+      if (layers[j].visible) { below = layers[j]; break; }
+    }
+    if (below && !layerHasPixels(below)) {
+      showToast('下方图层「' + below.name + '」没有像素\n' +
+                '剪贴蒙版会把「' + layer.name + '」整个遮住\n' +
+                '再点一次 ⤴ 即可关闭');
+    }
+  }
+
   updateLayersUI();
   renderView();
 }
 
-/* ---- 锁定像素 ---- */
+/* =========================================================
+   「图层有像素但画面是空的」诊断
+   ── 用户最常报的问题：画布突然全空了，图层列表还在，
+      但看不出是哪个开关把画面藏起来的。
+   ── 这里在图层属性变化后做一次低成本检查：
+      · 合成画面没有可见像素
+      · 但至少有一个图层确实存着像素
+      → 直接把「为什么看不见」说出来（隐藏 / 不透明度 0 / 剪贴蒙版）。
+   ========================================================= */
+let _hiddenWarnAt = 0;
+
+function compositeHasPixels() {
+  try {
+    const n = 96;
+    const tmp = document.createElement('canvas');
+    tmp.width = n; tmp.height = n;
+    const tc = tmp.getContext('2d');
+    tc.drawImage(cvs, 0, 0, n, n);         /* 显示画布（含背景色） */
+    const d = tc.getImageData(0, 0, n, n).data;
+    /* 背景色 cfg.bg 会铺满画布，所以只要出现「非背景色」就算有内容 */
+    const bg = cfg.bg || '#555555';
+    const rgb = hexToRgb(bg);
+    for (let i = 0; i < d.length; i += 4) {
+      if (Math.abs(d[i] - rgb[0]) > 12 ||
+          Math.abs(d[i + 1] - rgb[1]) > 12 ||
+          Math.abs(d[i + 2] - rgb[2]) > 12) return true;
+    }
+    return false;
+  } catch (e) {
+    return true;   /* 读不到就当作正常，避免误报 */
+  }
+}
+
+function warnIfLayersInvisible() {
+  const now = performance.now();
+  if (now - _hiddenWarnAt < 900) return;
+  _hiddenWarnAt = now;
+
+  let anyPixels = false;
+  for (const l of layers) {
+    if (layerHasPixels(l)) { anyPixels = true; break; }
+  }
+  if (!anyPixels) return;              /* 本来就是空画布，不提示 */
+  if (compositeHasPixels()) return;    /* 画面正常显示，不提示 */
+
+  /* 找出原因 */
+  const reasons = [];
+  if (!layers.some(l => l.visible)) {
+    reasons.push('所有图层都被隐藏了（点 ◉ 显示）');
+  } else {
+    const invisible = layers.filter(l => l.visible && (l.opacity ?? 1) <= 0.01);
+    if (invisible.length) {
+      reasons.push('图层不透明度是 0%：' + invisible.map(l => l.name).join('、'));
+    }
+    for (let i = 0; i < layers.length; i++) {
+      const l = layers[i];
+      if (!l.visible || !l.clip) continue;
+      let below = null;
+      for (let j = i - 1; j >= 0; j--) if (layers[j].visible) { below = layers[j]; break; }
+      if (!below || !layerHasPixels(below)) {
+        reasons.push('「' + l.name + '」的剪贴蒙版下方没有像素（再点 ⤴ 关闭）');
+      }
+    }
+  }
+
+  if (!reasons.length) return;
+  showToast('画面现在是空的，但图层像素还在\n' +
+            reasons.slice(0, 3).join('\n') + '\n' +
+            '按空格键可复位视图');
+}
+
 function captureLockMask(layer) {
   if (!layer) return;
   if (!layer.lockMask) layer.lockMask = document.createElement('canvas');
@@ -10643,6 +10901,7 @@ function updateLayersUI() {
       layer.opacity = parseInt(opRange.value, 10) / 100;
       opVal.textContent = opRange.value + '%';
       renderView();
+      warnIfLayersInvisible();
     });
     /* 阻止拖动滑条时冒泡成图层选中/切换 */
     opRange.addEventListener('click', e => e.stopPropagation());
@@ -10710,7 +10969,10 @@ function composeLayersTo(ctx, targetW, targetH, opts) {
     } else {
       src = getLayerCanvas(layer);
     }
-    if (!src) continue;
+    /* ★ 0 尺寸画布会让 drawImage 抛 InvalidStateError，
+       一旦抛出，后面所有图层都不会被画出来（整屏只剩背景色）。
+       这种图层直接跳过，保证其余图层正常显示。 */
+    if (!src || !src.width || !src.height) continue;
 
     const blend = layer.blendMode || 'source-over';
 
@@ -11106,15 +11368,16 @@ function exitSelectionMode() {
   selOverlay.style.display = 'none';
 }
 
-/* ★ 切换灰度 / 彩色显示模式（Tab）。
-   通过 CSS filter 作用于 #c，只影响屏幕显示，不改任何像素数据。
-   导出 PNG / PSD 时用的是独立合成 canvas，因此仍为彩色。 */
-function toggleGrayscaleMode() {
-  cfg.grayscaleMode = !cfg.grayscaleMode;
-  cvs.classList.toggle('grayscale-mode', cfg.grayscaleMode);
-  showToast(cfg.grayscaleMode
-    ? '灰度显示 · 工作中的灰度（Tab 切回彩色）'
-    : '彩色显示');
+/* =========================================================
+   ★ Tab：色阶预览（灰度 / 色阶，两者独立）
+   ── 纯显示层：SVG 滤镜作用在 #c 上，不改任何像素，导出与撤销都不受影响。
+   ── 面板停在上方中间；上方已经有别的面板（透视尺 / 加深减淡 / 容差 …）时
+      自动排到它们下面，不会互相遮挡。
+   ── 拖分隔线 = 调整各色阶的范围，效果等同 PS 的色阶面板。
+   ========================================================= */
+let levelsOpen = false;
+function toggleLevelsPanel() {
+  if (typeof setLevelsOpen === 'function') setLevelsOpen(!levelsOpen);
 }
 
 function showToast(msg) {
@@ -11136,6 +11399,310 @@ function showToast(msg) {
     setTimeout(() => el.remove(), 250);
   }, 1900);
 }
+
+/* ---------- 色阶预览（Tab）---------- */
+const LV = {
+  open: false, n: 4,
+  bounds: [0, 0.25, 0.5, 0.75, 1],
+  hist: null, drag: -1, raf: 0, hraf: 0, el: null, bound: false
+};
+const LV_GRAY = '0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0.299 0.587 0.114 0 0  0 0 0 1 0';
+const LV_ID   = '1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0';
+/* 上方居中的面板：色阶面板要排在它们下面，避免互相遮挡 */
+const LV_TOP_PANELS = ['rulerPanel', 'dodgeBurnPanel', 'sTolerancePanel',
+                       'gTolerancePanel', 'eraserBadge', 'zoomBadge'];
+
+function lvEls() {
+  if (LV.el) return LV.el;
+  const g = id => document.getElementById(id);
+  LV.el = {
+    panel: g('levelsPanel'), wrap: g('lvRampWrap'), ramp: g('lvRamp'),
+    marks: g('lvMarks'), chkLv: g('lvLevels'), chkGray: g('lvGray'),
+    cnt: g('lvCount'), cntV: g('lvCountV'), hint: g('lvHint'),
+    FR: g('lvFR'), FG: g('lvFG'), FB: g('lvFB'), MAT: g('lvMatrix')
+  };
+  return LV.el;
+}
+
+/* 输入 0~255 → 输出 0~1。勾了「色阶」是阶梯表，没勾就是恒等（不影响画面） */
+function lvTable() {
+  const E = lvEls();
+  const out = new Float32Array(256);
+  if (!E.chkLv || !E.chkLv.checked) {
+    for (let v = 0; v < 256; v++) out[v] = v / 255;
+    return out;
+  }
+  const b = LV.bounds, N = b.length - 1;
+  for (let v = 0; v < 256; v++) {
+    const x = v / 255;
+    let i = 0;
+    while (i < N - 1 && x >= b[i + 1]) i++;
+    out[v] = N > 1 ? i / (N - 1) : 0;
+  }
+  return out;
+}
+
+function lvApply() {
+  const E = lvEls();
+  if (!E.panel) return;
+  if (!LV.open) { cvs.style.filter = ''; return; }
+  const t = lvTable();
+  const vals = [];
+  for (let i = 0; i < 256; i++) vals.push(t[i].toFixed(4));
+  const s = vals.join(' ');
+  E.FR.setAttribute('tableValues', s);
+  E.FG.setAttribute('tableValues', s);
+  E.FB.setAttribute('tableValues', s);
+  E.MAT.setAttribute('values', E.chkGray.checked ? LV_GRAY : LV_ID);
+  cvs.style.filter = 'url(#lvFilter)';
+}
+
+/* 直方图：把 #c 缩到 160×120 再统计，开销很小 */
+function lvSampleHist() {
+  try {
+    const oc = document.createElement('canvas');
+    oc.width = 160; oc.height = 120;
+    const o = oc.getContext('2d', { willReadFrequently: true });
+    o.clearRect(0, 0, 160, 120);
+    o.drawImage(cvs, 0, 0, 160, 120);
+    const d = o.getImageData(0, 0, 160, 120).data;
+    const h = new Float32Array(64);
+    let mx = 1;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 10) continue;
+      const l = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) / 255;
+      h[Math.min(63, (l * 64) | 0)]++;
+    }
+    for (let i = 0; i < 64; i++) if (h[i] > mx) mx = h[i];
+    LV.hist = { h, mx };
+  } catch (_) { LV.hist = null; }
+}
+function lvHistSoon() {
+  if (LV.hraf) return;
+  LV.hraf = requestAnimationFrame(() => {
+    LV.hraf = 0;
+    if (!LV.open) return;
+    lvSampleHist();
+    lvDraw();
+  });
+}
+
+function lvDraw() {
+  const E = lvEls();
+  if (!E.wrap || !E.ramp) return;
+  const W = Math.max(60, Math.round(E.wrap.clientWidth));
+  const H = 46;
+  const dp = window.devicePixelRatio || 1;
+  if (E.ramp.width !== Math.round(W * dp) || E.ramp.height !== Math.round(H * dp)) {
+    E.ramp.width = Math.round(W * dp);
+    E.ramp.height = Math.round(H * dp);
+  }
+  const ctx = E.ramp.getContext('2d');
+  ctx.setTransform(dp, 0, 0, dp, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  /* 底色：不透明，免得后面的画布 / 尺子透上来 */
+  ctx.fillStyle = 'rgba(12,12,16,.92)';
+  ctx.fillRect(0, 0, W, H);
+
+  /* 直方图（上半）：对数压缩，避免背景色一根柱子吃掉整个高度 */
+  if (LV.hist) {
+    const h = LV.hist.h, mx = LV.hist.mx, hh = 22;
+    ctx.fillStyle = 'rgba(226,232,240,.38)';
+    const lm = Math.log1p(mx) || 1;
+    for (let i = 0; i < 64; i++) {
+      const v = Math.log1p(h[i]) / lm;
+      const bh = h[i] > 0 ? Math.max(1, Math.round(v * hh)) : 0;
+      const x0 = Math.round(i / 64 * W), x1 = Math.round((i + 1) / 64 * W);
+      if (bh > 0) ctx.fillRect(x0, hh + 2 - bh, Math.max(1, x1 - x0 - 1), bh);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    ctx.fillRect(0, hh + 2, W, 1);
+  }
+
+  /* 输出阶梯（下半） */
+  const lvOn = !!(E.chkLv && E.chkLv.checked);
+  const t = lvTable();
+  const ry = 30, rh = 13;
+  for (let x = 0; x < W; x++) {
+    const v = Math.min(255, Math.round((x / Math.max(1, W - 1)) * 255));
+    const g = Math.round(t[v] * 255);
+    ctx.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')';
+    ctx.fillRect(x, ry, 1, rh);
+  }
+
+  /* 边界竖线 + 把手（只有勾了「色阶」才显示） */
+  let html = '';
+  if (lvOn) {
+    const b = LV.bounds;
+    ctx.strokeStyle = 'rgba(110,231,255,.9)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < b.length - 1; i++) {
+      const x = Math.round(b[i] * (W - 1)) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let i = 1; i < b.length - 1; i++) {
+      html += '<div class="lvMark" style="left:' + (b[i] * 100).toFixed(3) + '%"></div>';
+    }
+  }
+  E.marks.innerHTML = html;
+
+  if (E.hint) {
+    if (!lvOn) {
+      E.hint.textContent = E.chkGray.checked
+        ? '灰度预览（无色）· 勾选「色阶」可分层调节 · Tab 关闭'
+        : '未启用任何预览 · 勾选「灰度」或「色阶」· Tab 关闭';
+    } else {
+      const parts = [];
+      for (let i = 0; i < LV.bounds.length - 1; i++) {
+        parts.push(Math.round(LV.bounds[i] * 255) + '–' + Math.round(LV.bounds[i + 1] * 255));
+      }
+      E.hint.textContent = '各档范围 ' +
+        (parts.length > 6 ? parts.slice(0, 6).join(' / ') + ' …' : parts.join(' / ')) +
+        ' · Tab 关闭预览';
+    }
+  }
+}
+
+/* 面板位置：永远在上方中间，但排到其它顶部面板下面 */
+function lvLayout() {
+  const E = lvEls();
+  if (!LV.open || !E.panel) return;
+  let bottom = 0;
+  for (const id of LV_TOP_PANELS) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < 0.05) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height > 4 && r.width > 4) bottom = Math.max(bottom, r.bottom);
+  }
+  const top = Math.max(18, Math.round(bottom + 10));
+  if (E.panel.style.top !== top + 'px') E.panel.style.top = top + 'px';
+}
+function lvLayoutSoon() {
+  if (LV.raf) return;
+  LV.raf = requestAnimationFrame(() => { LV.raf = 0; lvLayout(); });
+}
+
+function lvSync() {
+  const E = lvEls();
+  if (!E.panel) return;
+  const lvOn = !!(E.chkLv && E.chkLv.checked);
+  /* 层数 / 色阶范围：只有勾了「色阶」才能操作，否则整块置灰 */
+  E.cnt.disabled = !lvOn;
+  E.cntV.textContent = String(LV.n);
+  if (parseInt(E.cnt.value, 10) !== LV.n) E.cnt.value = String(LV.n);
+  const wrap = E.wrap;
+  if (wrap) {
+    wrap.classList.toggle('lvOff', !lvOn);
+    wrap.style.cursor = lvOn ? 'ew-resize' : 'default';
+  }
+  if (E.panel) E.panel.classList.toggle('lv-no-levels', !lvOn);
+  lvApply();
+  lvDraw();
+}
+
+function lvSetOpen(v) {
+  const E = lvEls();
+  if (!E.panel) return;
+  LV.open = !!v;
+  levelsOpen = LV.open;
+  E.panel.style.display = LV.open ? 'flex' : 'none';
+  lvBindOnce();
+  if (LV.open) {
+    lvSampleHist();
+    lvLayout();
+    lvSync();
+    setTimeout(() => { if (LV.open) { lvLayout(); lvDraw(); } }, 0);
+  } else {
+    lvApply();   /* 关掉 → 立刻回到彩色 */
+  }
+}
+
+function lvBindOnce() {
+  if (LV.bound) return;
+  const E = lvEls();
+  if (!E.panel) return;
+  LV.bound = true;
+
+  document.getElementById('lvClose').addEventListener('click', () => lvSetOpen(false));
+
+  /* 「色阶」开关：控制是否色阶化（层数、范围随之启用 / 置灰） */
+  E.chkLv.addEventListener('change', () => lvSync());
+  /* 「灰度」开关：控制有没有颜色（提示语也要跟着变，所以走 lvSync） */
+  E.chkGray.addEventListener('change', () => lvSync());
+
+  E.cnt.addEventListener('input', () => {
+    if (!E.chkLv.checked) return;
+    const n = Math.max(2, Math.min(12, parseInt(E.cnt.value, 10) || 4));
+    if (n === LV.n) return;
+    /* 按旧边界的位置重新插值，尽量保持原来的分界 */
+    const oldB = LV.bounds;
+    const out = [0];
+    for (let i = 1; i < n; i++) {
+      const p = i / n * (oldB.length - 1);
+      const k = Math.floor(p), f = p - k;
+      out.push(oldB[k] + (oldB[Math.min(oldB.length - 1, k + 1)] - oldB[k]) * f);
+    }
+    out.push(1);
+    LV.n = n;
+    LV.bounds = out;
+    lvSync();
+  });
+
+  /* 拖动分隔线 */
+  const valAt = e => {
+    const r = E.wrap.getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
+  };
+  E.wrap.addEventListener('pointerdown', e => {
+    if (!LV.open || !E.chkLv.checked) return;
+    const b = LV.bounds, v = valAt(e);
+    const W = E.wrap.getBoundingClientRect().width;
+    let best = -1, bd = 1e9;
+    for (let i = 1; i < b.length - 1; i++) {
+      const d = Math.abs(b[i] - v) * W;
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best < 0 || bd > 30) return;
+    LV.drag = best;
+    e.preventDefault();
+    e.stopPropagation();
+    try { E.wrap.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  E.wrap.addEventListener('pointermove', e => {
+    if (!LV.open || LV.drag < 0 || !E.chkLv.checked) return;
+    const v = valAt(e);
+    const i = LV.drag;
+    const lo = LV.bounds[i - 1] + 0.006;
+    const hi = LV.bounds[i + 1] - 0.006;
+    LV.bounds[i] = Math.max(lo, Math.min(hi, v));
+    lvSync();
+  });
+  const endDrag = () => { LV.drag = -1; };
+  E.wrap.addEventListener('pointerup', endDrag);
+  E.wrap.addEventListener('pointercancel', endDrag);
+  E.wrap.addEventListener('lostpointercapture', endDrag);
+
+  window.addEventListener('resize', lvLayoutSoon);
+  if (window.MutationObserver) {
+    const mo = new MutationObserver(muts => {
+      for (const m of muts) { if (m.target !== E.panel) { lvLayoutSoon(); return; } }
+    });
+    for (const id of LV_TOP_PANELS) {
+      const el = document.getElementById(id);
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+  }
+  /* 画完一笔 → 刷新直方图 */
+  cvs.addEventListener('pointerup', () => { if (LV.open) lvHistSoon(); });
+}
+
+/* 入口：供 Tab 调用 */
+function setLevelsOpen(v) { lvSetOpen(v); }
 
 function updateSelOverlay() {
   const left = Math.min(selStartX, selEndX);
@@ -13296,6 +13863,8 @@ function startPaintStroke(x, y, pressure) {
     /* ★ 透视尺吸附：每笔重新选择消失点 / 吸附直线 */
   rulerLineReady = false;
   rulerSnapAxis = -1;
+  resetFishArc();
+  resetRulerSnapRef(x, y);
   rulerSnapX0 = x;
   rulerSnapY0 = y;
   strokeEndX = x;
@@ -13413,10 +13982,20 @@ function startPaintStroke(x, y, pressure) {
 function continuePaintStroke(x, y, pressure) {
   if (!strokeActive) return;
     /* ★ 透视尺吸附：投影到「过起点、指向消失点」的直线
+       鱼眼开启时改投影到同一根轴的圆弧（径向轴不变）
        吸附关闭（手动关闭 / 长按 W）时不投影 */
-  if (rulerSnapOn() && (ruler.type === 'p1' || ruler.type === 'p2' || ruler.type === 'p3')) {
+  if (rulerSnapOn() && (ruler.type === 'p1' || ruler.type === 'p2' ||
+                        ruler.type === 'p3')) {
     const sp = snapRulerPoint(x, y);
     if (sp) { x = sp[0]; y = sp[1]; }
+    else if (!rulerLineReady) {
+      /* ★ 还没定轴：先不落笔。否则起笔那十几像素会歪在错的轴上，
+         等方向明确后从起点补画，笔迹才是干净的一条线。 */
+      curPressure = pressure;
+      strokeEndX = x; strokeEndY = y;
+      if (rulerActive) scheduleRulerRedraw();
+      return;
+    }
   }
   /* ★ 绘制中刷新尺子覆盖层：隐藏当前所沿轴的动态线，其余轴继续跟随笔尖 */
   if (rulerActive) scheduleRulerRedraw();
@@ -14020,6 +14599,14 @@ const ruler = {
   radius: 300,
   /* ★ p2 / p3：每个消失点相对中心的独立偏移（世界坐标） */
   vps: [{ ox: -300, oy: 0 }, { ox: 300, oy: 0 }, { ox: 0, oy: -210 }],
+  /* ★ 鱼眼：不是独立尺子类型，而是 p1 / p2 / p3 上的一个开关。
+     打开后，所有透视线按球形弯曲（越往外弯得越多），但每条仍汇于自己的灭点。
+     fishStrength 0~1 = 弯曲程度（0 = 普通直线透视） */
+  fishOn: false,
+  fishStrength: 0.65,
+  /* ★ 镜头半径（世界坐标，k=100% 时的「球」半径）：
+     0 = 还没标定 → 第一次用到时按当前画面自动贴合 */
+  fishR: 0,
   placed: false
 };
 
@@ -14112,6 +14699,9 @@ function snapshotRulerState() {
     angle: ruler.angle, radius: ruler.radius,
     vps: ruler.vps.map(v => ({ ox: v.ox, oy: v.oy })),
     dirs: ruler.dirs.map(d => [d[0], d[1]]),
+    fishOn: !!ruler.fishOn,
+    fishStrength: ruler.fishStrength,
+    fishR: ruler.fishR || 0,
     placed: ruler.placed
   };
 }
@@ -14119,6 +14709,8 @@ function rulerStatesEqual(a, b) {
   if (!a || !b) return false;
   if (a.type !== b.type || a.cx !== b.cx || a.cy !== b.cy ||
       a.angle !== b.angle || a.radius !== b.radius ||
+      !!a.fishOn !== !!b.fishOn || a.fishStrength !== b.fishStrength ||
+      (a.fishR || 0) !== (b.fishR || 0) ||
       a.symCount !== b.symCount || a.radialCount !== b.radialCount) return false;
   for (let i = 0; i < 3; i++) {
     if (!a.vps[i] || !b.vps[i]) return false;
@@ -14132,13 +14724,22 @@ function rulerStatesEqual(a, b) {
 }
 function restoreRulerState(s) {
   if (!s) return;
-  ruler.type = s.type;
+  /* ★ 旧版「鱼眼」是独立类型，现在等于「一点透视 + 鱼眼开关」 */
+  if (s.type === 'fisheye') {
+    ruler.type = 'p1';
+    ruler.fishOn = true;
+  } else {
+    ruler.type = s.type;
+    ruler.fishOn = !!s.fishOn;
+  }
   ruler.symCount = s.symCount;
   ruler.radialCount = s.radialCount;
   ruler.cx = s.cx; ruler.cy = s.cy;
   ruler.angle = s.angle; ruler.radius = s.radius;
   ruler.vps = s.vps.map(v => ({ ox: v.ox, oy: v.oy }));
   ruler.dirs = s.dirs ? s.dirs.map(d => [d[0], d[1]]) : null;
+  if (typeof s.fishStrength === 'number') ruler.fishStrength = s.fishStrength;
+  if (typeof s.fishR === 'number') ruler.fishR = s.fishR;
   ruler.placed = s.placed;
   updateRulerPanelUI();
   drawRuler();
@@ -14172,6 +14773,35 @@ function updateRulerPanelUI() {
   }
   const row = document.getElementById('rrCountRow');
   if (row) row.style.display = (ruler.type === 'sym' || ruler.type === 'radial') ? 'flex' : 'none';
+  /* ★ 鱼眼：只有透视类（p1 / p2 / p3）才有这个开关；打开后才出现程度滑杆 */
+  const fishRow = document.getElementById('rrFishRow');
+  const fishable = (ruler.type === 'p1' || ruler.type === 'p2' || ruler.type === 'p3');
+  if (fishRow) fishRow.style.display = fishable ? 'flex' : 'none';
+  const fishOnEl = document.getElementById('rrFishOn');
+  if (fishOnEl) fishOnEl.checked = !!ruler.fishOn;
+  const fishEl = document.getElementById('rrFish');
+  if (fishEl) {
+    const pct = Math.round((ruler.fishStrength ?? 0.65) * 100);
+    fishEl.value = String(pct);
+    fishEl.disabled = !ruler.fishOn;
+    const out = fishEl.nextElementSibling;
+    if (out) out.textContent = pct + '%';
+  }
+  /* ★ 提示文字随尺子类型切换 */
+  const hintEl = document.getElementById('rrHint');
+  if (hintEl) {
+    if (fishable && ruler.fishOn) {
+      hintEl.textContent = (ruler.type === 'p1')
+        ? '鱼眼已开：横竖笔弯成弧，朝灭点画仍是直线 · 100% 时球刚好装进画面 · 拖蓝点移动灭点'
+        : '鱼眼已开：透视线变弯但每条仍汇于各自灭点 · 球心也是灭点，朝球心画可吸附 · 长按 W 临时不吸附';
+    } else if (ruler.type === 'p2' || ruler.type === 'p3') {
+      hintEl.textContent = '蓝点移动整体 · 彩色点单独调整消失点（Shift 锁定 0/45/90°）· 长按 W 临时不吸附';
+    } else if (ruler.type === 'sym' || ruler.type === 'radial') {
+      hintEl.textContent = '蓝点移动整体 · 外圈手柄旋转 / 缩放 · 长按 W 临时不吸附';
+    } else {
+      hintEl.textContent = '蓝点移动整体 · 外圈手柄旋转（Shift 锁定 0/45/90°）· 长按 W 临时不吸附';
+    }
+  }
   const cnt = document.getElementById('rrCount');
   if (cnt) {
     /* ★ 对称最少 1，径向最少 2；两种类型各自保存数字 */
@@ -14200,6 +14830,214 @@ function toggleRuler() {
 /* 画尺子（屏幕坐标覆盖层，不参与导出） */
 const rulerVPElements = [0, 1, 2].map(i => document.getElementById('rulerVP' + i));
 const rulerXElements = [0, 1, 2, 3, 4, 5].map(i => document.getElementById('rulerX' + i));
+
+/* =========================================================
+   ★ 鱼眼 = 以极点为中心的「径向压缩」变形 D
+   ── 一条直线 L 变形后是曲线 D(L)。原本都穿过同一个灭点 V 的那一族直线，
+      变形后每一条都仍然穿过 D(V)。所以不管鱼眼多强、看起来弯多厉害，
+      各轴的线最终一定收敛到各自的灭点。
+      （旧实现是「按起点算个半径画圆」，弯够了就绕成一整圈，永远回不到灭点，
+        方向上也越来越背离灭点 —— 这就是「只形成一个圆」的原因。）
+   ── 半径 r < R 时轻微放大、越往外压缩越多 → 视觉上就是鱼眼 / 桶形，
+      且压缩是单调的、没有奇点，不会出现折返。
+   ── 逆变换有闭式解，所以吸附可以「先把指针掰直 → 投影到直线 → 再掰弯」，
+      得到的结果严格落在弯曲后的轴上（也就严格过灭点）。
+   ========================================================= */
+let fishCurveOn = false;   // 本笔的轴是否处于弯曲状态（轴锁定后置位）
+
+function resetFishArc() { fishCurveOn = false; }
+
+/* ★ 鱼眼是否生效：只有 1/2/3 点透视 + 开关打开 + 程度 > 0 */
+function fishK() {
+  return Math.max(0, Math.min(1, ruler.fishStrength ?? 0.65));
+}
+function fishIsOn() {
+  return !!ruler.fishOn && fishK() > 0.002 &&
+         (ruler.type === 'p1' || ruler.type === 'p2' || ruler.type === 'p3');
+}
+
+/* ★ 鱼眼极点（变形中心 = 光轴）：径向线保持笔直、弯曲最弱的地方
+   · 一点透视 = 灭点本身（朝灭点画是直线，横竖笔绕它弯）
+   · 二 / 三点透视 = 尺子中心投影到「左右灭点连线（视平线）」上，
+     保证视平线本身仍然是直的（它到极点方向是径向，不会被掰弯） */
+function fishPoleWorld() {
+  if (ruler.type === 'p1') return { x: ruler.cx, y: ruler.cy };
+  ensureRulerVPs();
+  const ax = ruler.cx + ruler.vps[0].ox, ay = ruler.cy + ruler.vps[0].oy;
+  const bx = ruler.cx + ruler.vps[1].ox, by = ruler.cy + ruler.vps[1].oy;
+  let hx = bx - ax, hy = by - ay;
+  const hl = Math.hypot(hx, hy);
+  if (hl < 1) return { x: ruler.cx, y: ruler.cy };
+  hx /= hl; hy /= hl;
+  const t = (ruler.cx - ax) * hx + (ruler.cy - ay) * hy;
+  return { x: ax + hx * t, y: ay + hy * t };
+}
+
+/* ★ 镜头半径（世界坐标）= 圆形边界的半径，也就是「那颗球」的半径。
+   ── 100% 时取「极点到可见区域四边的最小距离」，圆形边界刚好整个装在画面里：
+      再往外就没有了，这就是你在 100% 看到的那颗完整的球。
+   ── 它是纯世界坐标量，跟画布内容一起缩放：放大 / 缩小画布时，鱼眼跟着
+      一起放大缩小（和透视引导线完全同步），不会「球固定在屏幕上、图案错位」。 */
+function fishFitR() {
+  const vs = Math.max(0.05, viewScale);
+  const w = window.innerWidth || 1, h = window.innerHeight || 1;
+  const x0 = -viewOffsetX / vs, y0 = -viewOffsetY / vs;
+  const x1 = x0 + w / vs, y1 = y0 + h / vs;
+  const P = fishPoleWorld();
+  let d = Math.min(P.x - x0, x1 - P.x, P.y - y0, y1 - P.y);
+  /* 极点被拖到画面外时，退回「可见区域短边的一半」，别缩成一个点 */
+  if (!(d > 40)) d = 0.42 * Math.min(x1 - x0, y1 - y0);
+  return Math.max(120, d * 0.94);
+}
+
+/* ★ 用户动鱼眼（开关 / 滑杆 / 换类型）时重新贴合画面：
+   让 100% 那颗球回到「刚好装进视野」。之后缩放画布不再重算 → 球跟着画布一起缩放。 */
+function fishRecalR() { ruler.fishR = fishFitR(); }
+
+/* ★ 当前镜头半径：k=1 → ruler.fishR（贴着画面），k 越小越大（弯曲越弱）
+   ── rim = fishR / k 让「弯曲程度」与滑杆近似线性：k 减半 → 视场翻倍 → 弯度减半。 */
+function fishRimR() {
+  const k = Math.max(0.004, fishK());
+  if (!(ruler.fishR > 0)) ruler.fishR = fishFitR();
+  return ruler.fishR / k;
+}
+
+/* ★ 焦距 f：视场半径 rim = (π/2)·f  ←  结果只跟 (强度, fishR) 有关，
+   与缩放、平移无关（这正是不跟随屏幕缩放的关键），所以按这两个键缓存即可。 */
+const _fishC = { f: 40, k: -1, R: -1 };
+function fishF() {
+  const k = Math.max(0.004, fishK());
+  const R = (ruler.fishR > 0) ? ruler.fishR : (ruler.fishR = fishFitR());
+  const c = _fishC;
+  if (c.k === k && c.R === R) return c.f;
+  c.f = Math.max(30, (R / k) / (Math.PI / 2));
+  c.k = k; c.R = R;
+  return c.f;
+}
+
+/* 正变换：未弯曲世界 → 屏幕世界
+   ρ = f·atan(r/f)  ← 真实鱼眼（等角）投影
+   · r≪f 时 ρ≈r（中心基本不变形），r 越大压缩越猛
+   · 曲线永远朝同一个方向弯，到边缘时切线趋于圆周，不会「弯过头再拐回来」
+   · 无穷远收敛在半径 (π/2)·f 的圆周上（就是鱼眼镜头的圆形边界） */
+function fishMapPt(x, y) {
+  if (!fishIsOn()) return { x, y };
+  const P = fishPoleWorld(), f = fishF();
+  const vx = x - P.x, vy = y - P.y;
+  const r = Math.hypot(vx, vy);
+  if (r < 1e-6) return { x, y };
+  const m = (f * Math.atan(r / f)) / r;
+  return { x: P.x + vx * m, y: P.y + vy * m };
+}
+
+/* 逆变换：屏幕世界 → 未弯曲世界（闭式） r = f·tan(ρ/f) */
+function fishUnmapPt(x, y) {
+  if (!fishIsOn()) return { x, y };
+  const P = fishPoleWorld(), f = fishF();
+  const vx = x - P.x, vy = y - P.y;
+  const d = Math.hypot(vx, vy);
+  if (d < 1e-6) return { x, y };
+  /* 越靠近圆形边界，反算出来的半径越接近无穷；这里留一点余量避免 tan 爆掉 */
+  const rim = (Math.PI / 2) * f * 0.9985;
+  const dd = Math.min(d, rim);
+  const m = (f * Math.tan(dd / f)) / d;
+  return { x: P.x + vx * m, y: P.y + vy * m };
+}
+
+/* ★ 把点夹到「球」的边缘内侧。
+   越靠近圆形边界，逆变换半径越趋近无穷（tan 发散），不夹住的话
+   指针一旦跑出球外，笔迹就会乱飞。夹到 98.5% 边界内，等于「球外面画不出去」。 */
+function fishClampIn(x, y) {
+  const P = fishPoleWorld(), f = fishF();
+  const lim = (Math.PI / 2) * f * 0.985;
+  const vx = x - P.x, vy = y - P.y;
+  const d = Math.hypot(vx, vy);
+  if (d <= lim || d < 1e-6) return { x, y };
+  const m = lim / d;
+  return { x: P.x + vx * m, y: P.y + vy * m };
+}
+
+/* ★ 灭点也要留在「球」里。
+   ── 球外没有成像：灭点一贴到圆形边界，它的引导线会全部塌成一个点
+      （看起来就是「透视消失了」）；再拖一次还会累积成天文数字。
+   ── 限制用世界距离（单位 = 球半径 rim）：2.6 rim 约等于屏幕上 84% 半径处，
+      再往外拖只会「粘」在边上，绝不会塌。 */
+const FISH_VP_MAX_RIM = 2.6;
+function fishClampVP(x, y) {
+  if (!fishIsOn()) return { x, y };
+  const P = fishPoleWorld(), f = fishF();
+  const lim = (Math.PI / 2) * f * FISH_VP_MAX_RIM;
+  const vx = x - P.x, vy = y - P.y;
+  const d = Math.hypot(vx, vy);
+  if (!isFinite(d)) return { x: P.x + lim * 0.5, y: P.y };   /* 兜底：历史脏数据 */
+  if (d <= lim) return { x, y };
+  const m = lim / d;
+  return { x: P.x + vx * m, y: P.y + vy * m };
+}
+/* 把 ruler.vps[i] 夹回球内并写回存储 */
+function fishClampVPStore(i) {
+  if (!fishIsOn()) return;
+  const v = ruler.vps && ruler.vps[i];
+  if (!v) return;
+  const wx = ruler.cx + v.ox, wy = ruler.cy + v.oy;
+  const c = fishClampVP(wx, wy);
+  if (c.x !== wx || c.y !== wy) {
+    ruler.vps[i] = { ox: c.x - ruler.cx, oy: c.y - ruler.cy };
+  }
+}
+
+/* 沿「过 (px,py)、方向 (dx,dy) 的直线」取一串点，弯曲后返回（世界坐标）。
+   t 的取样按幂次分布：灭点附近密、远端稀，弯得再厉害也不会丢形状。 */
+function fishLinePts(px, py, dx, dy, farW, n) {
+  const N = n || 48;
+  /* ★ 鱼眼把无穷远全部压到圆形边界附近：取样外沿至少推到 25f，
+     线条才能一直画到「球」的边缘，而不是在半路戛然而止。 */
+  const far = Math.max(farW, 25 * fishF());
+  const out = [];
+  for (let i = -N; i <= N; i++) {
+    const u = i / N;
+    const t = (u < 0 ? -1 : 1) * Math.pow(Math.abs(u), 1.6) * far;
+    out.push(fishMapPt(px + dx * t, py + dy * t));
+  }
+  return out;
+}
+
+/* 追加一条直线（已弯曲）到当前路径，屏幕坐标 */
+function addFishLinePath(ctx, px, py, dx, dy, farW, n) {
+  const pts = fishLinePts(px, py, dx, dy, farW, n || 54);
+  for (let i = 0; i < pts.length; i++) {
+    const sx = pts[i].x * viewScale + viewOffsetX;
+    const sy = pts[i].y * viewScale + viewOffsetY;
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+}
+
+/* 从 (px,py) 沿方向只画一段（灭点 → 指针的提示线） */
+function addFishSegmentPath(ctx, px, py, dx, dy, lenW) {
+  const N = 26;
+  for (let i = 0; i <= N; i++) {
+    const t = lenW * Math.pow(i / N, 1.5);
+    const w = fishMapPt(px + dx * t, py + dy * t);
+    const sx = w.x * viewScale + viewOffsetX;
+    const sy = w.y * viewScale + viewOffsetY;
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+}
+
+/* 本笔已画出的那一段（起点 → 笔尖），沿弯曲后的轴走 */
+function addSnapArcPath(ctx) {
+  const tEnd = (strokeEndX - rulerLineAnchorX) * rulerLineDx +
+               (strokeEndY - rulerLineAnchorY) * rulerLineDy;
+  const N = 24;
+  for (let i = 0; i <= N; i++) {
+    const t = tEnd * (i / N);
+    const w = fishMapPt(rulerLineAnchorX + rulerLineDx * t,
+                        rulerLineAnchorY + rulerLineDy * t);
+    const sx = w.x * viewScale + viewOffsetX;
+    const sy = w.y * viewScale + viewOffsetY;
+    if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+  }
+}
 
 function drawRuler() {
   const cv = document.getElementById('rulerCvs');
@@ -14236,6 +15074,13 @@ function drawRuler() {
   const FAR = 1e5;
   const acc  = 'rgba(110,231,255,.65)';
   const soft = 'rgba(110,231,255,.26)';
+  /* ★ 鱼眼弧线「画到多远」：以屏幕为中心覆盖对角线就够，
+     太大反而让弧退化成整圆、采样点全跑到屏幕外 */
+  const _vs = Math.max(0.05, viewScale);
+  const scrCxW = (w * 0.5 - viewOffsetX) / _vs;
+  const scrCyW = (h * 0.5 - viewOffsetY) / _vs;
+  const diagW = Math.hypot(w, h) / _vs;
+  const farWAt = (px, py) => Math.hypot(px - scrCxW, py - scrCyW) * 1.3 + diagW;
 
   ctx.save();
   /* ★ 透视尺无限延伸：不裁剪到画布范围；对称 / 径向仍限制在画布内 */
@@ -14275,10 +15120,14 @@ function drawRuler() {
     vpPts = [];
     const vpWorld = [];
     for (let i = 0; i < nVP; i++) {
-      const wx = ruler.cx + ruler.vps[i].ox;
-      const wy = ruler.cy + ruler.vps[i].oy;
+      let wx = ruler.cx + ruler.vps[i].ox;
+      let wy = ruler.cy + ruler.vps[i].oy;
+      if (fishIsOn()) { const c = fishClampVP(wx, wy); wx = c.x; wy = c.y; }
       vpWorld.push({ x: wx, y: wy });
-      vpPts.push({ x: wx * viewScale + viewOffsetX, y: wy * viewScale + viewOffsetY });
+      /* ★ 鱼眼：灭点本身也被变形带着走一点，圆点必须画在变形后的位置，
+         这样所有引导线才会正好在圆点处交汇 */
+      const mv = fishMapPt(wx, wy);
+      vpPts.push({ x: mv.x * viewScale + viewOffsetX, y: mv.y * viewScale + viewOffsetY });
     }
 
     /* 地平线（很淡）+ 二点透视的竖直轴 */
@@ -14290,32 +15139,32 @@ function drawRuler() {
       ctx.strokeStyle = 'rgba(255,255,255,.16)';
       ctx.setLineDash([7, 5]);
       ctx.beginPath();
-      ctx.moveTo(vpPts[0].x - hux * FAR, vpPts[0].y - huy * FAR);
-      ctx.lineTo(vpPts[1].x + hux * FAR, vpPts[1].y + huy * FAR);
+      /* ★ 视平线过两个灭点，且鱼眼极点就落在它上面 → 永远是直线 */
+      addFishLinePath(ctx, vpWorld[0].x, vpWorld[0].y, hux, huy, farWAt(vpWorld[0].x, vpWorld[0].y));
       ctx.stroke();
 
       /* ★ 垂直于地平线的竖直参考线（p2 / p3 都显示）
          p2：经过尺子中心；p3：必须穿过垂轴灭点 vp2，
          这样移动垂轴灭点或其他灭点时，黄线都会重算，始终与垂轴灭点相交 */
       const vux = -huy, vuy = hux;
-      const vax = (ruler.type === 'p3') ? vpPts[2].x : cxS;
-      const vay = (ruler.type === 'p3') ? vpPts[2].y : cyS;
+      const vax = (ruler.type === 'p3') ? vpWorld[2].x : ruler.cx;
+      const vay = (ruler.type === 'p3') ? vpWorld[2].y : ruler.cy;
       ctx.strokeStyle = 'rgba(255,196,120,.45)';
       ctx.beginPath();
-      ctx.moveTo(vax - vux * FAR, vay - vuy * FAR);
-      ctx.lineTo(vax + vux * FAR, vay + vuy * FAR);
+      addFishLinePath(ctx, vax, vay, vux, vuy, farWAt(vax, vay));
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    /* ★ 每个轴 2 条引导线（穿过各自的灭点），简约风格 */
+    /* ★ 每个轴 2 条引导线（穿过各自的灭点），简约风格；鱼眼开启时弯成弧 */
     for (let i = 0; i < nVP; i++) {
       ctx.strokeStyle = lineCols[i];
       ctx.beginPath();
       for (let k = 0; k < 2; k++) {
         const a = ruler.dirs[i][k];
-        ctx.moveTo(vpPts[i].x - Math.cos(a) * FAR, vpPts[i].y - Math.sin(a) * FAR);
-        ctx.lineTo(vpPts[i].x + Math.cos(a) * FAR, vpPts[i].y + Math.sin(a) * FAR);
+        addFishLinePath(ctx, vpWorld[i].x, vpWorld[i].y,
+                        Math.cos(a), Math.sin(a),
+                        farWAt(vpWorld[i].x, vpWorld[i].y));
       }
       ctx.stroke();
     }
@@ -14328,20 +15177,41 @@ function drawRuler() {
       const d1 = { x: Math.cos(ruler.dirs[ai][ak]), y: Math.sin(ruler.dirs[ai][ak]) };
       const d2 = { x: Math.cos(ruler.dirs[bi][bk]), y: Math.sin(ruler.dirs[bi][bk]) };
       const ip = lineIntersect(vpWorld[ai], d1, vpWorld[bi], d2);
-      if (ip) rulerInters.push({ x: ip.x, y: ip.y, ai, ak, bi, bk });
-      else rulerInters.push(null);
+      if (ip) {
+        /* 变形把交点也带走：两条弯线的交点正是「直线交点」的变形位置 */
+        const mp = fishMapPt(ip.x, ip.y);
+        rulerInters.push({ x: mp.x, y: mp.y, ai, ak, bi, bk });
+      } else rulerInters.push(null);
     }
 
     /* ★ 动态线：灭点连到鼠标；正在沿该轴画时不显示 */
     if (typeof lastClientX === 'number' && typeof lastClientY === 'number') {
       const mx = lastClientX, my = lastClientY;
       if (mx >= 0 && my >= 0 && mx <= w && my <= h) {
+        /* 鼠标先逆变换回未弯曲空间，线段再被正变换掰弯 → 末端正好落在指针上 */
+        const mq = fishUnmapPt((mx - viewOffsetX) / _vs, (my - viewOffsetY) / _vs);
         for (let i = 0; i < nVP; i++) {
           if (drawing && rulerSnapAxis === i) continue;
+          const dl = Math.hypot(mq.x - vpWorld[i].x, mq.y - vpWorld[i].y) || 1;
           ctx.strokeStyle = dynCols[i];
           ctx.setLineDash([4, 5]);
           ctx.beginPath();
-          ctx.moveTo(vpPts[i].x, vpPts[i].y);
+          addFishSegmentPath(ctx, vpWorld[i].x, vpWorld[i].y,
+                             (mq.x - vpWorld[i].x) / dl, (mq.y - vpWorld[i].y) / dl, dl);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        /* ★ 第 5 灭点（球心）的放射线提示：球心连到鼠标，实时虚线。
+           鱼眼里这一族线是「径向线」，经过变形仍然笔直，所以直接画直线。 */
+        if (fishIsOn() && !(drawing && rulerSnapAxis === -2)) {
+          const P = fishPoleWorld();
+          const psx = P.x * viewScale + viewOffsetX;
+          const psy = P.y * viewScale + viewOffsetY;
+          ctx.strokeStyle = 'rgba(110,231,255,.45)';
+          ctx.setLineDash([4, 5]);
+          ctx.beginPath();
+          ctx.moveTo(psx, psy);
           ctx.lineTo(mx, my);
           ctx.stroke();
           ctx.setLineDash([]);
@@ -14349,10 +15219,60 @@ function drawRuler() {
       }
     }
 
+    /* ★ 锁定的轴：只画「已经画出来的那一段」（起点 → 当前笔尖），
+       不再画成贯穿全屏的实线 —— 那样会盖住真正的笔迹，看不出画了多长、画在哪。
+       用细虚线，缝隙里还能看到自己的墨，一眼看出长度与位置。
+       鱼眼开启时这段提示也沿着弧走。 */
+    if (drawing && rulerLineReady) {
+      ctx.strokeStyle = (rulerSnapAxis === -2)
+        ? 'rgba(110,231,255,.85)'
+        : (rulerSnapAxis === -1)
+          ? 'rgba(255,196,120,.7)'
+          : (vpCols[rulerSnapAxis] || 'rgba(255,196,120,.7)');
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      if (fishIsOn()) {
+        addSnapArcPath(ctx);
+      } else {
+        const axS = rulerLineAnchorX * viewScale + viewOffsetX;
+        const ayS = rulerLineAnchorY * viewScale + viewOffsetY;
+        const tEnd = (strokeEndX - rulerLineAnchorX) * rulerLineDx +
+                     (strokeEndY - rulerLineAnchorY) * rulerLineDy;
+        ctx.moveTo(axS, ayS);
+        ctx.lineTo(axS + rulerLineDx * tEnd * viewScale,
+                   ayS + rulerLineDy * tEnd * viewScale);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1;
+    }
+
     for (let i = 0; i < nVP; i++) vpDot(vpPts[i].x, vpPts[i].y, vpCols[i]);
   } else if (ruler.type === 'p1') {
-    /* ★ 一点透视：十字线 */
+    /* ★ 一点透视：十字线（深度轴 + 两条平行轴）
+       鱼眼开启时，两条平行轴各自长出一族「平行弧」：
+       每条弧都是「在这里沿该方向落笔会画成什么样」的预测线。
+       过灭点的那一条（十字线本身）是径向线，永远笔直；
+       越往外的弧弯得越明显，两端都朝灭点收拢（仍在灭点处交汇）。 */
     const ux = Math.cos(ruler.angle), uy = Math.sin(ruler.angle);
+    if (fishIsOn()) {
+      const vs = Math.max(0.05, viewScale);
+      const stepW = Math.max(40, Math.max(24, ruler.radius || 300) * 0.42) / vs;
+      const nMax = Math.min(14, Math.ceil(Math.hypot(w, h) / vs / stepW));
+      ctx.strokeStyle = 'rgba(110,231,255,.13)';
+      ctx.beginPath();
+      for (const [ddx, ddy] of [[ux, uy], [-uy, ux]]) {
+        const nx = -ddy, ny = ddx;
+        for (let k = -nMax; k <= nMax; k++) {
+          if (k === 0) continue;   /* 过极点的那条由十字线负责 */
+          const px = ruler.cx + nx * stepW * k;
+          const py = ruler.cy + ny * stepW * k;
+          addFishLinePath(ctx, px, py, ddx, ddy, farWAt(px, py), 22);
+        }
+      }
+      ctx.stroke();
+    }
     ctx.strokeStyle = 'rgba(255,90,95,.34)';
     ctx.setLineDash([7, 5]);
     ctx.beginPath();
@@ -14363,7 +15283,32 @@ function drawRuler() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    /* ★ 动态线：灭点连到鼠标（正在沿该轴绘制时先隐藏） */
+    /* ★ 锁定的轴：只画已画出的那一段（深度轴红色 / 两条平行轴橙色），
+       用细虚线，避免盖住真正的笔迹；鱼眼时这段提示沿弧走 */
+    if (drawing && rulerLineReady) {
+      ctx.strokeStyle = (rulerSnapAxis === 0)
+        ? 'rgba(255,90,95,.7)'
+        : 'rgba(255,196,120,.7)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      if (fishIsOn()) {
+        addSnapArcPath(ctx);
+      } else {
+        const axS = rulerLineAnchorX * viewScale + viewOffsetX;
+        const ayS = rulerLineAnchorY * viewScale + viewOffsetY;
+        const tEnd = (strokeEndX - rulerLineAnchorX) * rulerLineDx +
+                     (strokeEndY - rulerLineAnchorY) * rulerLineDy;
+        ctx.moveTo(axS, ayS);
+        ctx.lineTo(axS + rulerLineDx * tEnd * viewScale,
+                   ayS + rulerLineDy * tEnd * viewScale);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 1;
+    }
+
+    /* ★ 动态线：灭点连到鼠标（深度轴是径向线，鱼眼下依然是直线） */
     if (!(drawing && rulerSnapAxis === 0) &&
         typeof lastClientX === 'number' && typeof lastClientY === 'number') {
       const mx = lastClientX, my = lastClientY;
@@ -14420,6 +15365,36 @@ function drawRuler() {
     }
     ctx.stroke();
     vpDot(cxS, cyS, acc);
+  }
+
+  /* ★ 鱼眼极点标记 + 程度标签（1/2/3 点透视共用） */
+  if (fishIsOn()) {
+    const pole = fishPoleWorld();
+    const psx = pole.x * viewScale + viewOffsetX;
+    const psy = pole.y * viewScale + viewOffsetY;
+    const pct = Math.round(fishK() * 100);
+    ctx.strokeStyle = 'rgba(110,231,255,.55)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(psx, psy, 10, 0, PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(233,233,240,.72)';
+    ctx.font = '11px system-ui, -apple-system, "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('鱼眼 ' + pct + '%', psx + 14, psy - 6);
+    /* ★ 圆形边界 = 那颗「球」的边缘（世界坐标 → 随画布一起缩放）。
+       100% 时它正好贴着画面四边；k 越小球越大，超出画面就是「球装不下」。 */
+    const rS = (ruler.fishR > 0 ? ruler.fishR : 0) * viewScale;
+    if (rS > 24 && rS < 12000) {
+      ctx.strokeStyle = 'rgba(110,231,255,.22)';
+      ctx.setLineDash([3, 7]);
+      ctx.beginPath();
+      ctx.arc(psx, psy, rS, 0, PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   ctx.restore();
@@ -14526,11 +15501,19 @@ function drawRuler() {
       e.stopPropagation();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
       ensureRulerVPs();
+      /* ★ 鱼眼：先夹回球内，避免带着旧的天文数字继续累积 */
+      fishClampVPStore(idx);
       rulerDragBefore = snapshotRulerState();
+      const pt0 = fishClampIn((e.clientX - viewOffsetX) / viewScale,
+                              (e.clientY - viewOffsetY) / viewScale);
+      const qd = fishUnmapPt(pt0.x, pt0.y);
       rulerDrag = {
         kind: 'vp', idx,
         x0: e.clientX, y0: e.clientY,
-        ox0: ruler.vps[idx].ox, oy0: ruler.vps[idx].oy
+        ox0: ruler.vps[idx].ox, oy0: ruler.vps[idx].oy,
+        /* 抓取偏移：让灭点不会在按下的一瞬间跳到指针中心 */
+        grabX: (ruler.cx + ruler.vps[idx].ox) - qd.x,
+        grabY: (ruler.cy + ruler.vps[idx].oy) - qd.y
       };
       el.style.cursor = 'grabbing';
     });
@@ -14566,19 +15549,30 @@ function drawRuler() {
       ruler.cx = rulerDrag.cx0 + dx;
       ruler.cy = rulerDrag.cy0 + dy;
     } else if (rulerDrag.kind === 'vp') {
-      let ox = rulerDrag.ox0 + (e.clientX - rulerDrag.x0) / viewScale;
-      let oy = rulerDrag.oy0 + (e.clientY - rulerDrag.y0) / viewScale;
+      /* ★ 鱼眼：手柄画在变形后的位置，所以拖动时要把指针逆变换回去，
+         否则「手柄跟不上鼠标」。拖到哪、灭点就在哪（含抓取偏移）。 */
+      const pt = fishClampIn((e.clientX - viewOffsetX) / viewScale,
+                             (e.clientY - viewOffsetY) / viewScale);
+      const q = fishUnmapPt(pt.x, pt.y);
+      let ox = q.x + rulerDrag.grabX - ruler.cx;
+      let oy = q.y + rulerDrag.grabY - ruler.cy;
       if (e.shiftKey) {
         /* 约束在过中心的 水平 / 垂直 / 45° 方向 */
         const a = snap45(Math.atan2(oy, ox));
-        const len = Math.hypot(ox, oy);
+        const len = Math.hypot(oy, ox);
         ox = Math.cos(a) * len; oy = Math.sin(a) * len;
+      }
+      /* ★ 鱼眼：灭点不能移出球体范围 */
+      if (fishIsOn()) {
+        const c = fishClampVP(ruler.cx + ox, ruler.cy + oy);
+        ox = c.x - ruler.cx; oy = c.y - ruler.cy;
       }
       ruler.vps[rulerDrag.idx] = { ox, oy };
     } else if (rulerDrag.kind === 'inter') {
-      /* ★ 交点拖动：两条线分别转向鼠标位置 */
-      const wx = (e.clientX - viewOffsetX) / viewScale;
-      const wy = (e.clientY - viewOffsetY) / viewScale;
+      /* ★ 交点拖动：两条线分别转向鼠标位置（先逆变换回未弯曲空间） */
+      const q = fishUnmapPt((e.clientX - viewOffsetX) / viewScale,
+                            (e.clientY - viewOffsetY) / viewScale);
+      const wx = q.x, wy = q.y;
       ensureRulerVPs();
       ensureRulerDirs();
       const d = rulerDrag;
@@ -14633,6 +15627,7 @@ function drawRuler() {
       const btn = e.target.closest('button');
       if (!btn) return;
       ruler.type = btn.dataset.t || 'p1';
+      if (ruler.fishOn) fishRecalR();
       updateRulerPanelUI();
       drawRuler();
     });
@@ -14656,6 +15651,40 @@ function drawRuler() {
       drawRuler();
     });
   }
+  /* ★ 鱼眼开关：打开后透视线弯曲，滑杆才可用 */
+  const fishOnEl = document.getElementById('rrFishOn');
+  if (fishOnEl) {
+    fishOnEl.checked = !!ruler.fishOn;
+    fishOnEl.addEventListener('change', () => {
+      const before = snapshotRulerState();
+      ruler.fishOn = !!fishOnEl.checked;
+      if (ruler.fishOn) fishRecalR();
+      updateRulerPanelUI();
+      drawRuler();
+      if (!rulerStatesEqual(before, snapshotRulerState())) pushRulerHistory(before);
+    });
+  }
+  /* ★ 鱼眼：弯曲程度 */
+  const fishEl = document.getElementById('rrFish');
+  if (fishEl) {
+    let fishBefore = null;
+    const apply = () => {
+      const v = Math.max(0, Math.min(100, parseInt(fishEl.value, 10) || 0));
+      ruler.fishStrength = v / 100;
+      fishRecalR();
+      const out = fishEl.nextElementSibling;
+      if (out) out.textContent = v + '%';
+      drawRuler();
+    };
+    fishEl.addEventListener('pointerdown', () => { fishBefore = snapshotRulerState(); });
+    fishEl.addEventListener('input', apply);
+    fishEl.addEventListener('change', () => {
+      if (fishBefore && !rulerStatesEqual(fishBefore, snapshotRulerState())) {
+        pushRulerHistory(fishBefore);
+      }
+      fishBefore = null;
+    });
+  }
 })();
 /* =========================================================
    尺子的实际效果
@@ -14677,65 +15706,218 @@ function getRulerVPsWorld() {
     const n = ruler.type === 'p2' ? 2 : 3;
     const vps = [];
     for (let i = 0; i < n; i++) {
-      vps.push({ x: ruler.cx + ruler.vps[i].ox, y: ruler.cy + ruler.vps[i].oy });
+      let wx = ruler.cx + ruler.vps[i].ox, wy = ruler.cy + ruler.vps[i].oy;
+      /* 鱼眼：灭点不许跑出球（否则引导线会塌成一点） */
+      if (fishIsOn()) { const c = fishClampVP(wx, wy); wx = c.x; wy = c.y; }
+      vps.push({ x: wx, y: wy });
     }
     return vps;
   }
   return null;
 }
 
+/* ★ 鱼眼吸附：模型见上方的 fishMapPt / fishUnmapPt
+   ── 轴锁定后整笔都走 D(轴)：指针先逆变换 → 投影到直线 → 再变换回来。 */
+
+/* ★ 吸附判定参数（单位：屏幕像素 / |cos| 差）
+   ── 原来只要移动 0.5 世界像素就锁轴，起笔那一两像素的手抖足以把整笔锁到错的轴上，
+      于是出现「想画垂直，结果吸成水平」。现在改成三步：
+      1) 方向用「指针后方最近 RULER_LAG_PX 的位移」估计，丢掉起笔那一下的横抖；
+      2) 攒够 RULER_COMMIT_PX 行程才开始判；
+      3) 两个轴的吻合度打平时继续观察，直到方向明确或超时。
+   ========================================================= */
+const RULER_COMMIT_PX  = 8;    // 判定方向所需的最小行程
+const RULER_LAG_PX     = 7;    // 方向取样窗口（最近这么多屏幕像素）
+const RULER_FORCE_PX   = 22;   // 两轴太接近时最多再等这么多行程
+const RULER_FORCE_MS   = 260;  // 或者最多再等这么久
+const RULER_MIN_MARGIN = 0.09; // 领先第二名的最小 |cos| 差距（约 5°）
+
+/* ★ 方向取样锚点（滞后于指针）与起笔时间，每笔开始时重置 */
+let rulerLagX = 0, rulerLagY = 0, rulerSnapT0 = 0;
+function resetRulerSnapRef(x, y) {
+  rulerLagX = x; rulerLagY = y;
+  rulerSnapT0 = performance.now();
+}
+
+/* ★ 当前可吸附的轴列表（轴 = 过起笔点的一条直线）
+   sx / sy = 起笔点（鱼眼开启时传的是「未弯曲」坐标） */
+function rulerSnapCandidates(sx, sy) {
+  const px = (typeof sx === 'number') ? sx : rulerSnapX0;
+  const py = (typeof sy === 'number') ? sy : rulerSnapY0;
+  const cands = [];
+  const vps = getRulerVPsWorld();
+  if (vps) {
+    for (let i = 0; i < vps.length; i++) {
+      const ax = px - vps[i].x, ay = py - vps[i].y;
+      const al = Math.hypot(ax, ay);
+      if (al > 0.6) cands.push({ idx: i, ax: ax / al, ay: ay / al });
+    }
+  }
+  if (ruler.type === 'p1') {
+    /* ★ 一点透视：除了「射向灭点的深度轴」，画面里还有两条平行轴
+       （就是十字尺的那两条臂）。以前只有深度轴，想沿垂直/水平臂画，
+       会被拽向灭点 —— 灭点方向偏水平时就表现为「想画垂直却吸成水平」。 */
+    const a = ruler.angle || 0;
+    const ca = Math.cos(a), sa = Math.sin(a);
+    cands.push({ idx: 1, ax: ca, ay: sa });
+    cands.push({ idx: 2, ax: -sa, ay: ca });
+  } else if (ruler.type === 'p2') {
+    /* 二点透视：第三条轴 = 垂直于地平线的竖直方向（平行于参考竖线） */
+    ensureRulerVPs();
+    const hx = ruler.vps[1].ox - ruler.vps[0].ox;
+    const hy = ruler.vps[1].oy - ruler.vps[0].oy;
+    const hl = Math.hypot(hx, hy);
+    if (hl > 1) cands.push({ idx: -1, ax: -hy / hl, ay: hx / hl });
+  }
+  /* ★ 鱼眼 = 五点透视：圆心的极点就是第 5 个灭点，
+     从它放射出去的线（过极点）就像一点透视的「深度轴」，也要能吸附。
+     p1 的灭点本来就是极点（上面 idx 0 已经包含），这里补 p2 / p3。 */
+  if (fishIsOn() && (ruler.type === 'p2' || ruler.type === 'p3')) {
+    const P = fishPoleWorld();
+    const ax0 = px - P.x, ay0 = py - P.y;
+    const al = Math.hypot(ax0, ay0);
+    if (al > 0.6) {
+      const ax = ax0 / al, ay = ay0 / al;
+      /* ★ 只避开「竖直轴」：球的中间竖线附近，「朝球心」和「竖直轴」几乎同向，
+         加了会让竖直线被拽向圆心。
+         ── 但灭点轴不再排除：地平线附近球心轴与左右灭点轴几乎同一条线，
+            以前一并排除，结果在地平线附近永远吸不到第 5 灭点（只能吸到别的灭点）。 */
+      let sameVertical = false;
+      for (const c of cands) {
+        if (c.idx !== -1) continue;
+        if (Math.abs(c.ax * ay - c.ay * ax) < 0.21) { sameVertical = true; break; }
+      }
+      if (!sameVertical) cands.push({ idx: -2, ax, ay });
+    }
+  }
+  return cands;
+}
+
 function snapRulerPoint(x, y) {
+  /* ★ 鱼眼：指针超出「球」的边缘时先贴回边界内侧，
+     否则逆变换发散、整笔会被弹到别的地方 */
+  if (fishIsOn()) { const q = fishClampIn(x, y); x = q.x; y = q.y; }
   if (!rulerLineReady) {
     const vps = getRulerVPsWorld();
     if (!vps || !vps.length) return null;
+    /* ★ 鱼眼：整套判定都在「未弯曲」空间里做。起笔点先逆变换，
+       这样 map(锚点) 正好等于指针按下的位置 —— 笔迹不会一上来就跳一下，
+       而且这条轴变形后仍然严格穿过灭点。 */
+    const P0 = fishIsOn() ? fishUnmapPt(rulerSnapX0, rulerSnapY0)
+                          : { x: rulerSnapX0, y: rulerSnapY0 };
 
-    let mdx = x - rulerSnapX0, mdy = y - rulerSnapY0;
-    const ml = Math.hypot(mdx, mdy);
-    if (ml < 0.5) return null;
-    mdx /= ml; mdy /= ml;
+    const dx = x - rulerSnapX0, dy = y - rulerSnapY0;
+    const ml = Math.hypot(dx, dy);
+    if (ml < 1e-6) return null;
 
-    let best = null, bestIdx = -1, bestDot = -1, vAxis = null;
-    for (let i = 0; i < vps.length; i++) {
-      const vp = vps[i];
-      let ax = rulerSnapX0 - vp.x, ay = rulerSnapY0 - vp.y;
-      const al = Math.hypot(ax, ay) || 1;
-      ax /= al; ay /= al;
-      const d = Math.abs(ax * mdx + ay * mdy);
-      if (d > bestDot) { bestDot = d; best = vp; bestIdx = i; }
+    /* ★ 方向取样：把滞后锚点拉近到「指针后方 RULER_LAG_PX」处，
+       用锚点→指针这段位移当方向 —— 起笔那一两帧的横抖会被自然甩掉 */
+    const lagW = RULER_LAG_PX / Math.max(0.05, viewScale);
+    let lx = x - rulerLagX, ly = y - rulerLagY;
+    const ll = Math.hypot(lx, ly);
+    if (ll > lagW) {
+      rulerLagX = x - (lx / ll) * lagW;
+      rulerLagY = y - (ly / ll) * lagW;
+      lx = x - rulerLagX; ly = y - rulerLagY;
     }
 
-    /* ★ 二点透视：第三条轴 = 垂直于地平线的竖直方向（平行于参考竖线） */
-    if (ruler.type === 'p2') {
-      ensureRulerVPs();
-      let hx = ruler.vps[1].ox - ruler.vps[0].ox;
-      let hy = ruler.vps[1].oy - ruler.vps[0].oy;
-      const hl = Math.hypot(hx, hy);
-      if (hl > 1) {
-        hx /= hl; hy /= hl;
-        const nx = -hy, ny = hx;
-        const d = Math.abs(nx * mdx + ny * mdy);
-        if (d > bestDot) { bestDot = d; best = null; vAxis = { x: nx, y: ny }; }
+    const travelS = ml * viewScale;
+    const stalled = (performance.now() - rulerSnapT0) > RULER_FORCE_MS;
+    /* 行程太少不判；但超时后放宽到 3px，避免一直不落笔 */
+    if (travelS < RULER_COMMIT_PX && !(stalled && travelS >= 3)) return null;
+
+    /* 取样窗口还没建立（刚起笔）→ 退回用「起点 → 指针」的方向 */
+    const useLag = Math.hypot(lx, ly) > lagW * 0.5;
+    let mdx = useLag ? lx : dx, mdy = useLag ? ly : dy;
+    const mlen = Math.hypot(mdx, mdy);
+    if (mlen < 1e-6) return null;
+    mdx /= mlen; mdy /= mlen;
+
+    const cands = rulerSnapCandidates(P0.x, P0.y);
+    if (!cands.length) return null;
+
+    /* ★ 鱼眼：方向比较放在「屏幕」上做。
+       ── 用户判断的是屏幕上笔迹跟引导线是否平行；而鱼眼是各向异性压缩，
+          未弯曲空间里的角度会被改变。在球的中间竖线附近，「竖直轴」和
+          「朝球心的放射轴」在未弯曲空间只差几度，直接比未弯曲方向
+          会把竖直线判成放射线（画着画着往圆心拐）。
+       ── 每条轴在起笔点处的屏幕切向 = 未弯曲轴取 ±e 两点、再 map 回来的方向。 */
+    const eS = Math.max(4, RULER_LAG_PX / Math.max(0.05, viewScale));
+    const axisDirS = cands.map(c => {
+      if (!fishIsOn()) return { x: c.ax, y: c.ay };
+      const a0 = fishMapPt(P0.x - c.ax * eS, P0.y - c.ay * eS);
+      const b0 = fishMapPt(P0.x + c.ax * eS, P0.y + c.ay * eS);
+      const ddx = b0.x - a0.x, ddy = b0.y - a0.y;
+      const dl = Math.hypot(ddx, ddy);
+      return dl > 1e-9 ? { x: ddx / dl, y: ddy / dl } : { x: c.ax, y: c.ay };
+    });
+
+    /* ★ 先按吻合度排序，并合并「几乎同向」的轴：
+       例如二点透视里起点正好落在视平线附近时，左右两个灭点方向几乎是同一条线，
+       不合并的话它们会永远互相「打平」，导致每次都要等到超时才决断。 */
+    /* ★ 各轴按「屏幕上跟笔迹方向吻合度」排序（鱼眼下是屏幕切向，见上）。
+       「球心放射轴」已经在 rulerSnapCandidates 里做过去重：
+       和经典轴几乎重合的位置不会加进来，所以这里可以放心一起比。 */
+    const items = [];
+    for (let i = 0; i < cands.length; i++) {
+      items.push({
+        c: cands[i],
+        d: Math.abs(axisDirS[i].x * mdx + axisDirS[i].y * mdy),
+        sx: axisDirS[i].x, sy: axisDirS[i].y
+      });
+    }
+    if (!items.length) return null;
+
+    /* ★ 先按吻合度排序，并合并「几乎同向」的轴：
+       例如二点透视里起点正好落在视平线附近时，左右两个灭点方向几乎是同一条线，
+       不合并的话它们会永远互相「打平」，导致每次都要等到超时才决断。 */
+    items.sort((a, b) => b.d - a.d);
+    const picked = [];
+    for (const s of items) {
+      let dupIdx = -1;
+      for (let j = 0; j < picked.length; j++) {
+        if (Math.abs(picked[j].sx * s.sy - picked[j].sy * s.sx) < 0.1) { dupIdx = j; break; }
       }
+      if (dupIdx < 0) picked.push(s);
+      else if (s.c.idx === -2 && picked[dupIdx].c.idx >= 0) {
+        /* ★ 两条轴几乎同向（<5.7°）时优先「球心轴」：
+           地平线附近它和左右灭点轴几乎就是同一条线，选球心轴才是五点透视该有的样子
+           （笔迹经过球心，而不是拐去某个灭点）。竖直轴（idx -1）例外 —— 竖直就是竖直。 */
+        picked[dupIdx] = s;
+      }
+      if (picked.length >= 2) break;
     }
-    if (!best && !vAxis) return null;
-    /* 记录锁定的是哪个轴（动态线据此隐藏） */
-    rulerSnapAxis = vAxis ? -1 : bestIdx;
+    const b1  = picked[0].c;
+    const b1d = picked[0].d;
+    const b2d = picked.length > 1 ? picked[1].d : -1;
+    if (!b1) return null;
 
-    let ax, ay;
-    if (vAxis) {
-      ax = vAxis.x; ay = vAxis.y;
-    } else {
-      ax = rulerSnapX0 - best.x; ay = rulerSnapY0 - best.y;
-      const al = Math.hypot(ax, ay);
-      if (al > 0.5) { ax /= al; ay /= al; }
-      else { ax = mdx; ay = mdy; }
+    /* ★ 持平就不决断：方向落在两轴之间时多等一点，比赌一把更符合手感 */
+    if (picked.length > 1 && (b1d - b2d) < RULER_MIN_MARGIN &&
+        travelS < RULER_FORCE_PX && !stalled) {
+      return null;
     }
+    /* 记录锁定的是哪个轴（动态线 / 高亮实线据此显示） */
+    rulerSnapAxis = b1.idx;
 
-    rulerLineAnchorX = rulerSnapX0;
-    rulerLineAnchorY = rulerSnapY0;
-    rulerLineDx = ax;
-    rulerLineDy = ay;
+    rulerLineAnchorX = P0.x;
+    rulerLineAnchorY = P0.y;
+    rulerLineDx = b1.ax;
+    rulerLineDy = b1.ay;
     rulerLineReady = true;
+    /* ★ 鱼眼：轴已锁定 → 本笔走弯曲后的那条线（D(轴)） */
+    fishCurveOn = fishIsOn();
+  }
+
+  /* ★ 鱼眼开启：先把指针逆变换回「未弯曲」的世界，投影到轴线上，再变换回来。
+     结果严格落在弯曲后的轴上 → 严格过灭点（径向轴不受影响，仍是直线）。 */
+  if (fishCurveOn && fishIsOn()) {
+    const q = fishUnmapPt(x, y);
+    const t = (q.x - rulerLineAnchorX) * rulerLineDx +
+              (q.y - rulerLineAnchorY) * rulerLineDy;
+    const w = fishMapPt(rulerLineAnchorX + rulerLineDx * t,
+                        rulerLineAnchorY + rulerLineDy * t);
+    return [w.x, w.y];
   }
 
   const t = (x - rulerLineAnchorX) * rulerLineDx +
@@ -16620,6 +17802,8 @@ cvs.addEventListener('pointerdown', e => {
       /* ★ 透视尺：以起点为锚点，散布沿最近的透视轴吸附 */
       rulerLineReady = false;
       rulerSnapAxis = -1;
+      resetFishArc();
+      resetRulerSnapRef(x, y);
       rulerSnapX0 = x;
       rulerSnapY0 = y;
     } else {
@@ -17173,11 +18357,11 @@ cvs.addEventListener('contextmenu', e => {
 });
 
 /* =========================================================
-   Tab 键：切换灰度 / 彩色显示模式（全局拦截，禁用所有 Tab 默认行为）
+   Tab 键：色阶预览（全局拦截，禁用所有 Tab 默认行为）
    =========================================================
    ── capture 阶段拦截，无论焦点在画布、输入框、下拉框，都先 preventDefault，
       彻底禁用 Tab 的默认行为（焦点切换 / 选项切换 / textarea 插入缩进）。
-   ── 纯 Tab（无修饰键）→ 切换灰度；
+   ── 纯 Tab（无修饰键）→ 开关「色阶预览」面板（再按一次回到彩色）；
       Shift/Ctrl/Alt + Tab → 只拦截，不切换（避免误触改变显示模式）。
    ========================================================= */
 window.addEventListener('keydown', e => {
@@ -17185,7 +18369,7 @@ window.addEventListener('keydown', e => {
     e.preventDefault();
     e.stopPropagation();
     if (!e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      toggleGrayscaleMode();
+      toggleLevelsPanel();
     }
   }
 }, { capture: true });
@@ -17349,10 +18533,21 @@ const history = [];
 const redoStack = [];
 let lastSnap = 0;
 
-function takeSnapshot() {
+/* force=true：跳过 350ms 节流。
+   ── 节流是为了避免连续笔触刷爆历史；但「清空 / 位移」这类破坏性操作
+      必须在执行前一定留下一个可撤销的状态，否则撤销会跳到更早的快照上，
+      用户看到的就是「画被吞了」。
+   ── tag：同类连续操作（连按方向键）用同一个 tag，600ms 内合并为一次撤销。 */
+let lastSnapTag = '';
+function takeSnapshot(force, tag) {
   const now = performance.now();
-  if (now - lastSnap < 350 && history.length) return;
+  if (!force) {
+    if (now - lastSnap < 350 && history.length) return;
+  } else if (tag && tag === lastSnapTag && now - lastSnap < 600 && history.length) {
+    return;   /* 同一类操作的连击，合并成一次撤销 */
+  }
   lastSnap = now;
+  lastSnapTag = tag || '';
   try {
     /* 深拷贝选区：套索复制点坐标；魔棒保存掩码画布引用
        （endMove 时是新建画布而不是修改旧画布，所以引用是安全的） */
@@ -17689,16 +18884,25 @@ function redo() {
 function undoLayerSnapshot(snap) {
   const W = baseCvs.width, H = baseCvs.height;
 
+  /* 统计解码成败：全部失败时宁可不恢复，也不要把整份画面换成空白 */
+  let decodeTotal = 0, decodeFailed = 0;
+
   const jobs = snap.layers.map(s => new Promise(resolve => {
     if (s.data) {
+      decodeTotal++;
       const img = new Image();
       img.onload = () => {
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
         const ctx = c.getContext('2d');
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        /* ★ 快照 PNG 本身就是「画布物理像素尺寸」(W×H)，
+           必须 1:1 贴回去。这里若再套一层 dpr 变换，
+           在 125% / 150% / 200% 缩放的屏幕上内容会被放大
+           dpr 倍并裁掉右下角 —— 表现为「撤销后所有图层的画都没了」。 */
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(img, 0, 0);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
         const finishLock = (lockMask) => resolve({
           id: s.id, name: s.name,
@@ -17724,10 +18928,23 @@ function undoLayerSnapshot(snap) {
         }
       };
       img.onerror = () => {
-        /* ★ data 坏了也要保留图层结构 —— 用空画布替代，
-           绝不能 resolve(null)，否则 Promise.all 之后
-           layers.filter(l => l) 会把这个图层整个删掉。
-           这是"撤销后图层 1/2 凭空消失一部分"的第二处兜底。 */
+        /* ★ data 坏了也要保留图层结构 —— 绝不能 resolve(null)，
+           否则 Promise.all 之后 layers.filter(l => l) 会把这个图层整个删掉。
+           ★ 但也不能用「空画布」替代：那等于把这个图层的画面擦掉。
+           优先复用现有图层（保留它当前的像素），只有找不到时才建空画布。 */
+        decodeFailed++;
+        const existing = layers.find(l => l.id === s.id);
+        if (existing) {
+          existing.name = s.name;
+          existing.visible = s.visible;
+          existing.locked = s.locked;
+          existing.clip = s.clip;
+          existing.lockPixels = s.lockPixels;
+          existing.blendMode = s.blendMode;
+          existing.opacity = s.opacity ?? 1;
+          resolve(existing);
+          return;
+        }
         const c = document.createElement('canvas');
         c.width = W;
         c.height = H;
@@ -17762,6 +18979,16 @@ function undoLayerSnapshot(snap) {
   }));
 
   return Promise.all(jobs).then(newLayers => {
+    /* ★ 全部图层解码失败 = 快照本身坏了。
+       此时继续恢复只会把整份画面换成空白（用户看到的就是
+       「图层还在，所有图层的画都消失了」）。
+       宁可不撤销，也要保住当前画面。 */
+    if (decodeTotal > 0 && decodeFailed === decodeTotal) {
+      console.warn('[undoLayerSnapshot] 所有图层像素解码失败，放弃本次恢复');
+      showToast('撤销失败：快照数据损坏\n已保留当前画面');
+      return;
+    }
+
     /* ★ 记录用户在异步恢复期间的选择。
        ── 撤销是异步的（Promise.all 等所有图层图片解码），
           期间用户可能点击了某个图层，把 activeLayerId 改成了别的。
@@ -17844,7 +19071,7 @@ function nudgeContent(dx, dy) {
   if (!active.visible) { showToast('图层「' + active.name + '」不可见，无法微调'); return; }
   if (active.locked)   { showToast('图层「' + active.name + '」已锁定，无法微调'); return; }
 
-  takeSnapshot();
+  takeSnapshot(true, 'nudge');
 
   const W = baseCvs.width, H = baseCvs.height;
   const dxPx = Math.round(dx * dpr);
@@ -17937,7 +19164,8 @@ function deleteContent() {
     return;
   }
 
-  takeSnapshot();
+  /* 清空是不可逆的破坏性操作：必须无条件留下撤销点 */
+  takeSnapshot(true, 'delete');
 
   const W = baseCvs.width, H = baseCvs.height;
 
@@ -18331,6 +19559,10 @@ function applyPSDToWorkspace(psd) {
        transform 会自动缩放 + 定位到目标画布（cssWF × cssHF）。 */
     cctx.setTransform(dpr * ds, 0, 0, dpr * ds, 0, 0);
     cctx.drawImage(item.src, item.left, item.top);
+    /* ★ 贴完像素后把变换归一到 dpr，保持与 createLayerCanvas 一致；
+       否则该图层的 ctx 会一直停留在 dpr*ds，后续任何按 dpr 假设
+       的绘制都会错位。 */
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     if (!isBlank(c)) {
       newLayers.push({
