@@ -10229,27 +10229,28 @@ function flushActiveLayer() {
 /* 把「一组图层画布」从下到上叠加成一个新画布 */
 /* 传入的是「图层对象」数组（含 canvas / opacity / blendMode）。
    合成时把每层的 opacity 应用上去，保证合并结果所见即所得。 */
-/* 找到剪贴蒙版图层所依附的「底」图层：
-   与渲染时 composeLayersTo 的规则完全一致 ——
-   clip 层由「栈中位于其下方、最近的一个可见图层」的 alpha 裁剪。
-   合并时若不按这个规则裁剪，被蒙住的区域就会露出来。 */
+/* 找到剪贴蒙版图层所依附的「底」图层。
+   ★ 同一个剪贴组里的所有蒙版层都归到「最下面那个非剪贴层」：
+     层1(底) / 层2(剪贴) / 层3(剪贴) 时，层2、层3 都只认层1 的 alpha。
+     —— 与 PS 的剪贴组一致。
+     早期实现是「取下方最近的可见图层」，于是层3 会以层2 为底；
+     而层2 自己已经被裁过一次，再拿它裁层3，等于把蒙版越裁越松：
+     层2 中被层1 蒙掉的区域，会把层3 原样放出来。
+   合并 / 导出 / 取色 / 诊断全部走这一个函数，规则不会再走偏。 */
 function findClipBaseLayer(layer, fallbackList) {
-  const gi = layers.indexOf(layer);
-  if (gi > 0) {
-    for (let j = gi - 1; j >= 0; j--) {
-      if (layers[j].visible) return layers[j];
+  const walk = list => {
+    const si = list.indexOf(layer);
+    for (let j = (si < 0 ? list.length - 1 : si - 1); j >= 0; j--) {
+      const cand = list[j];
+      if (cand === layer) continue;
+      if (!cand.visible) continue;   /* 隐藏层不参与 */
+      if (cand.clip) continue;       /* ★ 跳过同一剪贴组里的其它蒙版层 */
+      return cand;
     }
     return null;
-  }
-  /* 找不到全局索引（异常情况）时退回到传入的列表内向下查找 */
-  if (fallbackList) {
-    for (let j = fallbackList.length - 1; j >= 0; j--) {
-      const cand = fallbackList[j];
-      if (cand === layer) continue;
-      if (cand.visible) return cand;
-    }
-  }
-  return null;
+  };
+  if (layers.indexOf(layer) >= 0) return walk(layers);
+  return fallbackList ? walk(fallbackList) : null;
 }
 
 function compositeCanvases(layerList, width, height) {
@@ -10546,10 +10547,7 @@ function toggleClip(id) {
      「所有图层的画都消失了」，而图层列表完全正常，用户找不到原因。
      这里在开启时主动提示（行为保持与 PS 一致，只加提示）。 */
   if (layer.clip) {
-    let below = null;
-    for (let j = idx - 1; j >= 0; j--) {
-      if (layers[j].visible) { below = layers[j]; break; }
-    }
+    const below = findClipBaseLayer(layer, layers);
     if (below && !layerHasPixels(below)) {
       showToast('下方图层「' + below.name + '」没有像素\n' +
                 '剪贴蒙版会把「' + layer.name + '」整个遮住\n' +
@@ -10618,8 +10616,7 @@ function warnIfLayersInvisible() {
     for (let i = 0; i < layers.length; i++) {
       const l = layers[i];
       if (!l.visible || !l.clip) continue;
-      let below = null;
-      for (let j = i - 1; j >= 0; j--) if (layers[j].visible) { below = layers[j]; break; }
+      const below = findClipBaseLayer(l, layers);
       if (!below || !layerHasPixels(below)) {
         reasons.push('「' + l.name + '」的剪贴蒙版下方没有像素（再点 ⤴ 关闭）');
       }
@@ -10977,11 +10974,8 @@ function composeLayersTo(ctx, targetW, targetH, opts) {
     const blend = layer.blendMode || 'source-over';
 
     if (layer.clip && i > 0) {
-      /* 找下方第一个可见图层作为底 */
-      let belowLayer = null;
-      for (let j = i - 1; j >= 0; j--) {
-        if (layers[j].visible) { belowLayer = layers[j]; break; }
-      }
+      /* ★ 连续剪贴蒙版统一以「剪贴组最下面那个非剪贴层」为底 */
+      const belowLayer = findClipBaseLayer(layer, layers);
       if (!belowLayer) {
         ctx.globalCompositeOperation = blend;
         ctx.globalAlpha = layer.opacity ?? 1;
@@ -16102,14 +16096,9 @@ function pickColorAt(cssX, cssY, previewOnly) {
     const alpha = layer.opacity ?? 1;
 
     if (layer.clip && i > 0) {
-      /* clip 层：需要下方图层的局部 alpha 做 mask */
-      let belowCanvas = null;
-      for (let j = i - 1; j >= 0; j--) {
-        if (layers[j].visible) {
-          belowCanvas = getLayerCanvas(layers[j]);
-          break;
-        }
-      }
+      /* clip 层：用剪贴组「底图层」的局部 alpha 做 mask */
+      const belowBase = findClipBaseLayer(layer, layers);
+      const belowCanvas = belowBase ? getLayerCanvas(belowBase) : null;
 
       if (!belowCanvas) {
         pickOutCtx.globalCompositeOperation = blend;
