@@ -925,6 +925,58 @@
   }
   #levelsPanel .lvHint{color:#8d8da0;font-size:10.5px;}
 
+  /* ★ F：阵列面板（顶部居中，仅按 F 时出现） */
+  #arrayPanel{
+    position:fixed;top:18px;left:50%;transform:translateX(-50%);
+    display:none;flex-direction:column;gap:8px;
+    width:332px;padding:10px 13px 10px;border-radius:12px;
+    background:var(--panel);
+    backdrop-filter:blur(14px) saturate(1.4);
+    -webkit-backdrop-filter:blur(14px) saturate(1.4);
+    border:1px solid var(--line);
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+    z-index:24;user-select:none;font-size:12px;
+  }
+  #arrayPanel .apHead{display:flex;align-items:center;gap:8px;}
+  #arrayPanel .apTitle{font-size:12px;font-weight:600;letter-spacing:.02em;color:#e9e9f0;white-space:nowrap;}
+  #arrayPanel .apBadge{
+    font-size:9.5px;color:#6ee7ff;border:1px solid rgba(110,231,255,.35);
+    background:rgba(110,231,255,.08);border-radius:5px;padding:1px 5px;white-space:nowrap;
+  }
+  #arrayPanel .apGap{flex:1;}
+  #arrayPanel #apClose{
+    width:20px;height:20px;flex:0 0 auto;border-radius:6px;cursor:pointer;
+    border:1px solid var(--line);background:rgba(255,255,255,.05);
+    color:#c9c9d9;font-size:13px;line-height:1;padding:0;font-family:inherit;
+  }
+  #arrayPanel #apClose:hover{background:rgba(255,255,255,.13);color:#fff;}
+  #arrayPanel .apRow{display:flex;align-items:center;gap:9px;color:#c9c9d9;font-size:11px;}
+  #arrayPanel .apRow span{flex:0 0 54px;color:#9a9aad;}
+  #arrayPanel .apRow i{
+    flex:0 0 38px;text-align:right;color:#b9b9c9;font-style:normal;
+    font-variant-numeric:tabular-nums;
+  }
+  #arrayPanel input[type=range]{
+    -webkit-appearance:none;appearance:none;height:3px;border-radius:2px;
+    background:rgba(255,255,255,.16);outline:none;cursor:pointer;flex:1;min-width:60px;
+  }
+  #arrayPanel input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:13px;height:13px;border-radius:50%;
+    background:#e9e9f0;border:none;cursor:pointer;
+    box-shadow:0 0 0 3px rgba(110,231,255,.25);
+  }
+  #arrayPanel .apHint{color:#8d8da0;font-size:10.5px;line-height:1.5;}
+  #arrayPanel .apRow i.apInfo{
+    flex:1 1 auto;min-width:0;text-align:left;white-space:nowrap;
+    color:#b9b9c9;font-style:normal;
+  }
+
+  /* 阵列模式下隐藏笔刷 / 液化圆形光标，改用十字；
+     但按住 X 调大小时要显示圆形尺寸光标（否则不知道笔刷有多大） */
+  body.array-mode #brushCursor,
+  body.array-mode #lqCursor{display:none !important;}
+  body.array-mode.size-adjust #brushCursor{display:block !important;}
+
 
     #cropDialog{
     position:fixed;top:50%;left:50%;
@@ -1378,6 +1430,7 @@
   body.ui-hidden #ui,
   body.ui-hidden #customPanel,
   body.ui-hidden #levelsPanel,
+  body.ui-hidden #arrayPanel,
   body.ui-hidden #layersPanel {
     display: none !important;
   }
@@ -1523,6 +1576,20 @@
     <div id="lvMarks"></div>
   </div>
   <div class="lvHint" id="lvHint">拖动分隔线调整各色阶范围 · Tab 关闭预览</div>
+</div>
+
+<!-- ★ 按住 F：阵列填充。圈出区域 → 取四角做透视，按当前工具的形状来源铺满 -->
+<div id="arrayPanel">
+  <div class="apHead">
+    <span class="apTitle">阵列</span>
+    <span class="apBadge" id="apBadge">画笔</span>
+    <span class="apGap"></span>
+    <button id="apClose" title="取消（Esc）">×</button>
+  </div>
+  <div class="apRow"><span>大小</span><i id="apSizeInfo" class="apInfo">跟随画笔</i></div>
+  <div class="apRow"><span>横向间距</span><input id="apGapX" type="range" min="-20" max="160" step="1" value="6"><i id="apGapXV">6</i></div>
+  <div class="apRow"><span>纵向间距</span><input id="apGapY" type="range" min="-20" max="160" step="1" value="6"><i id="apGapYV">6</i></div>
+  <div class="apHint" id="apHint">按住左键圈出区域，抬笔取四个角按透视铺满；无自定义画笔时用圆形 · F / Esc 退出</div>
 </div>
 
 <!-- 色阶所用的 SVG 滤镜：feColorMatrix 转灰度 + feComponentTransfer 阶梯化 -->
@@ -1689,6 +1756,21 @@
         <div class="row" id="pAlphaRow"><span>浓度</span><div class="size-range-wrap" id="pAlphaWrap"><input id="pAlpha" type="range" min="5" max="100" value="85"><div id="pAlphaOverlay" class="size-range-overlay"></div><div id="pAlphaHandleL" class="size-range-handle" title="拖拽调最小浓度"></div><div id="pAlphaHandleR" class="size-range-handle" title="拖拽调最大浓度"></div></div><i>85%</i><button id="pAlphaModeToggle" class="size-mode-toggle" title="切换单一浓度 / 随机浓度范围">⊙</button><button id="pAlphaPen" class="pressure-btn" data-state="0" data-mode="pressure" title="浓度压感"><svg class="ico-pressure" viewBox="0 0 16 16"><path d="M2 5 Q9 5.5 14 8 Q9 10.5 2 11 Z" fill="currentColor"/></svg><svg class="ico-velocity" viewBox="0 0 16 16"><path d="M2 8 L10 8 M7 5 L10 8 L7 11" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/><line x1="12.5" y1="4.5" x2="12.5" y2="11.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" opacity="0.55"/></svg><svg class="ico-direction" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.2" fill="none"/><path d="M10.6 5.4 L9 9 L5.4 10.6 L7 7 Z" fill="currentColor"/></svg></button></div>
         <div class="row"><span>线宽</span><input id="pLw" type="range" min="1" max="120" value="20"><i>2.0</i></div>
         <div class="row" id="pHardnessRow"><span>硬度</span><input id="pHardness" type="range" min="0" max="100" value="100"><i>100%</i></div>
+        <div class="row" id="pNoiseRow" title="只在按住 F 的阵列填充里生效"><span>噪波</span><input id="pNoiseAmount" type="range" min="0" max="100" value="0"><i>0</i></div>
+        <div class="row" id="pNoiseTypeRow" title="只在按住 F 的阵列填充里生效">
+          <span>类型</span>
+          <select id="pNoiseType">
+            <option value="value">平滑 (Value)</option>
+            <option value="perlin">云彩 (Perlin)</option>
+            <option value="simplex">单纯形 (Simplex)</option>
+            <option value="cellular">细胞 (Cellular)</option>
+            <option value="fbm">分形 (FBM)</option>
+            <option value="turbulence">湍流 (Turbulence)</option>
+            <option value="warp">流场 (Warp)</option>
+            <option value="white">沙粒 (White)</option>
+          </select>
+        </div>
+        <div class="row" id="pScatterAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="pScatterAngle" type="range" min="0" max="60" value="0"><i id="pScatterAngleVal">关</i></div>
         <div class="row" id="pLinearRow"><span>线性</span><label class="sw"><input id="pLinear" type="checkbox"><span></span></label></div>
         <div class="row" id="pLinearReverseRow" hidden><span>反向</span><label class="sw"><input id="pLinearReverse" type="checkbox"><span></span></label></div>
       </section>
@@ -1744,6 +1826,8 @@
           <span style="flex:0 0 auto;margin-left:12px;color:var(--dim);font-size:10.5px;letter-spacing:-.02em">反向</span>
           <label class="sw row-sw"><input id="bGradAlphaReverse" type="checkbox"><span></span></label>
         </div>
+        <div class="row" id="bBrushAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="bBrushAngle" type="range" min="0" max="60" value="0"><i id="bBrushAngleVal">关</i></div>
+        <div class="row" id="bLassoAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="bLassoAngle" type="range" min="0" max="60" value="0"><i id="bLassoAngleVal">关</i></div>
         <div class="row" id="bLinearRow"><span>线性</span><label class="sw"><input id="bLinear" type="checkbox"><span></span></label></div>
         <div class="row" id="bLinearReverseRow" hidden><span>反向</span><label class="sw"><input id="bLinearReverse" type="checkbox"><span></span></label></div>
 
@@ -1751,6 +1835,7 @@
 
       <section id="customBrushSection">
         <div class="lbl">自定义画笔</div>
+        <div class="modeHint" id="lassoBrushHint" hidden style="margin:-2px 0 6px;">按住 F 才能编辑（供阵列使用）</div>
         <div class="custom-preview" id="customBrushPreview">
           <div class="custom-empty">点击载入</div>
         </div>
@@ -1981,6 +2066,8 @@ const cfg = {
   pRound: 100, pRoundMin: 100, pRoundMax: 100, pRoundRangeMode: false,
   pEraserSize: 60,
   pAlphaScatter: 0.85, pLwScatter: 2, // 散布的浓度和线宽
+  /* 散布自己的噪波（只在阵列填充里生效，与画笔的噪波互不影响） */
+  placeNoiseAmount: 0, placeNoiseType: 'value',
   pAlphaDrag: 0.85,    pLwDrag: 2,    // 拖拽的浓度和线宽
   /* 浓度范围模式（散布 / 拖拽各自独立，0~1） */
   pAlphaScatterMin: 0.85, pAlphaScatterMax: 0.85,
@@ -2017,6 +2104,10 @@ const cfg = {
   /* 绘画的「线性」开关（画笔 / 套索各自独立） */
   paintLinearLine: false,
   paintLinearLasso: false,
+  /* ★ 「强制直线」：角度滑杆即开关，0 = 关闭，>0 = 判定拐角的最小转角 */
+  lassoStraightAngle: 0,
+  brushStraightAngle: 0,
+  scatterStraightAngle: 0,
   /* 放置的「线性」开关（散布 / 拖拽各自独立） */
   placeLinearScatter: false,
   placeLinearDrag: false,
@@ -2130,6 +2221,10 @@ const lassoTmpCtx       = lassoTmpCvs.getContext('2d');
 const fadeTmpCvs = document.createElement('canvas');
 const fadeTmpCtx = fadeTmpCvs.getContext('2d');
 let brushPts = [];
+/* ★ 画笔强制直线：记录原始采样点（含压力），抬笔时据此重绘折线笔迹 */
+let strokeRawPts = [];
+/* ★ 散布强制直线：绘制前画布快照（抬笔时恢复后沿折线重排） */
+let placeBaseSnapshot = null;
 let placePts = [];           // ★ 放置散布的路径点（供线性渐变找起点）
 let strokeEndX = 0;
 let strokeEndY = 0;
@@ -2862,7 +2957,7 @@ function _renderViewImpl() {
   /* 是否可以使用场景缓存：套索/选区/虚线动画 + 图层静止 */
   const canUseSceneCache = sceneCacheValid &&
     !strokeActive && !moveActive && !tfActive &&
-    (lassoActive || hasSelection());
+    (lassoActive || hasSelection() || arrayActive);
 
   /* 画笔笔触预览（渐变线橡皮等） */
   let previewLayerId = -1;
@@ -2954,6 +3049,7 @@ function _renderViewImpl() {
   }
 
 
+  if (arrayActive && arrayPts.length > 1) drawArrayPreview();
   if (!tfActive && hasSelection()) drawSelection();
   if (tfActive) drawTransformUI();
   if (!tfActive && (hasSelection() || lassoActive) && !dashAnimRunning) startDashAnim();
@@ -3508,11 +3604,9 @@ function makeShapeDecision(type, pressure) {
     if (cfg.placeAlphaPressureReverse) p = 1 - p;
     /* 统一使用映射曲线系统 */
     a *= evalMappingCurve(DEFAULT_PLACE_ALPHA_CURVE, p);
-  } else if (!isCurPAlphaRangeMode() && a < 0.999) {
-    /* 单值模式：加一点轻微随机抖动（原行为）；
-       范围模式已经有随机，跳过额外抖动，保证结果严格落在 [min, max] 内。 */
-    a *= rnd(0.75, 1);
   }
+  /* 单一浓度模式：严格按滑杆值，不再叠加随机抖动；
+     要抖动就把「⊙」切到随机浓度范围，由双柄决定的区间随机 */
   a = Math.min(1, Math.max(0.02, a));
 
   const lw = Math.max(0.3, getCurPLw() * rnd(0.7, 1.3));
@@ -3547,11 +3641,14 @@ function updateUIState() {
 
   const eraser = eraserHeld && (isPlace || isPaint);
 
+  const arrayOnAll = document.body.classList.contains('array-mode');
+
   if (isLq) {
     setDisabled(pModeSection, true);
     setDisabled(paintColorGroup, true);
     setDisabled(blendRow, true);
-    setDisabled(bSmoothRow, false);
+    /* fill 模式统一不支持「平滑」 */
+    setDisabled(bSmoothRow, arrayOnAll);
     setDisabled(bAlphaRow, false);
     return;
   }
@@ -3568,14 +3665,36 @@ function updateUIState() {
     setDisabled(document.getElementById('pSizeRow'), isDrag);
     setDisabled(document.getElementById('pAngleVarRow'), isDrag);
     setDisabled(document.getElementById('pRoundVarRow'), isDrag);
-    setDisabled(document.getElementById('pSpacingRow'), isDrag);
-    setDisabled(document.getElementById('pJitterRow'), isDrag);
+    const arrayOnP = document.body.classList.contains('array-mode');
+    setDisabled(document.getElementById('pSpacingRow'), isDrag || arrayOnP);
+    /* 阵列铺满时「散布 / 抖动」不再参与计算（落点由网格决定） */
+    setDisabled(document.getElementById('pJitterRow'), isDrag || arrayOnP);
+    setDisabled(document.getElementById('pScatterAngleRow'), arrayOnP);
+    /* ★ 噪波：只有阵列填充里才生效，平时置灰 */
+    setDisabled(document.getElementById('pNoiseRow'), !arrayOnP);
+    setDisabled(document.getElementById('pNoiseTypeRow'), !arrayOnP);
 
-    setDisabled(bSmoothRow, false);
+    /* ★ 阵列没有笔压：除噪波外压感按钮置灰，退出阵列后恢复 */
+    ['pSizePen', 'pAnglePen', 'pRoundPen', 'pAlphaPen'].forEach(id =>
+      setPenBtnDisabled(document.getElementById(id), arrayOnP));
+
+    setDisabled(bSmoothRow, arrayOnP);   /* fill 模式不支持平滑 */
     setDisabled(bAlphaRow, false);
 
     /* ★ 散布 / 拖拽切换时刷新线性开关勾选状态 */
     syncPlaceLinearUI();
+
+    /* ★ 散布「强制直线」：单滑杆，0 = 关闭；拖拽模式无路径，隐藏整行 */
+    const pScatterAngleRowEl = document.getElementById('pScatterAngleRow');
+    const pScatterAngleEl    = document.getElementById('pScatterAngle');
+    const pScatterAngleValEl = document.getElementById('pScatterAngleVal');
+    if (pScatterAngleRowEl) pScatterAngleRowEl.hidden = isDrag;
+    if (pScatterAngleEl && document.activeElement !== pScatterAngleEl) {
+      pScatterAngleEl.value = cfg.scatterStraightAngle;
+    }
+    if (pScatterAngleValEl) {
+      pScatterAngleValEl.textContent = cfg.scatterStraightAngle > 0 ? cfg.scatterStraightAngle + '°' : '关';
+    }
 
   } else if (isPaint) {
     const isLine     = cfg.paintMode === 'line';
@@ -3587,8 +3706,13 @@ function updateUIState() {
     const bAlphaPenWrap   = document.getElementById('bAlphaPen');
     const bGradReverseRow = document.getElementById('bGradReverseRow');
 
+    /* 阵列模式：套索的「大小 / 角度 / 圆度 / 平滑」也参与阵列落点，需要可调 */
+    const arrayOn = document.body.classList.contains('array-mode');
+    const lassoFill = isLasso && arrayOn;
+
     setDisabled(pModeSection, false);
-    setDisabled(bSmoothRow, isNonLine);
+    /* fill 模式不支持平滑；套索 / 直线平时也不支持 */
+    setDisabled(bSmoothRow, isNonLine || arrayOn);
     /* ★ 画笔、套索、直线都支持噪波 */
     setDisabled(document.getElementById('bNoiseRow'), false);
     setDisabled(document.getElementById('bNoiseTypeRow'), false);
@@ -3596,16 +3720,23 @@ function updateUIState() {
     setDisabled(paintColorGroup, eraser);
     setDisabled(blendRow, eraser);
 
-    /* 渐变画笔仍然需要笔宽；只有套索不用 */
-    setDisabled(bWidthRow, isLasso);
-    /* 大小 / 角度 / 圆度：只有套索不用（套索没有 dab 概念） */
-    setDisabled(document.getElementById('bAngleRow'), isLasso);
-    setDisabled(document.getElementById('bRoundRow'), isLasso);
+    /* 渐变画笔仍然需要笔宽；套索平时不用，阵列填充时用来定落点大小 */
+    setDisabled(bWidthRow, isLasso && !lassoFill);
+    /* 大小 / 角度 / 圆度：套索平时不用（没有 dab 概念），阵列填充时启用 */
+    setDisabled(document.getElementById('bAngleRow'), isLasso && !lassoFill);
+    setDisabled(document.getElementById('bRoundRow'), isLasso && !lassoFill);
     setDisabled(bAlphaPenWrap, isNonLine);
-    /* 间距：只有套索不用；普通画笔和渐变画笔都要 */
-    setDisabled(document.getElementById('bSpacingRow'), isLasso);
-    /* 画笔 / 渐变线都可启用自定义画笔；只有套索不用 */
-    setDisabled(document.getElementById('customBrushSection'), !isLine && !isGradient);
+    /* 阵列模式下面板里的「间隔 / 强制直线」都不参与计算 → 置灰 */
+    /* 间距：套索本来就不用；阵列模式同样不用 */
+    setDisabled(document.getElementById('bSpacingRow'), isLasso || arrayOn);
+    setDisabled(document.getElementById('bBrushAngleRow'), arrayOn);
+    setDisabled(document.getElementById('bLassoAngleRow'), arrayOn);
+    /* 画笔 / 渐变线都可启用自定义画笔；
+       套索的自定义画笔只在「按住 F 的阵列」里用，平时置灰不可编辑 */
+    const brushSectionOk = isLasso ? arrayOn : (isLine || isGradient);
+    setDisabled(document.getElementById('customBrushSection'), !brushSectionOk);
+    const lassoBrushHintEl = document.getElementById('lassoBrushHint');
+    if (lassoBrushHintEl) lassoBrushHintEl.hidden = !(isLasso && !arrayOn);
 
     /* ★ 渐变线特殊处理：
        ── 大小 / 圆度压感不支持（灰色不可点）
@@ -3631,8 +3762,39 @@ function updateUIState() {
       }
     }
 
+    /* ★ 阵列（按住 F）没有笔压：除了噪波压感，其它压感按钮一律置灰
+       —— 阵列里的浓度 / 大小 / 角度 / 圆度都只看滑杆值 */
+    if (arrayOn) {
+      ['bSizePen', 'bAnglePen', 'bRoundPen', 'bAlphaPen'].forEach(id =>
+        setPenBtnDisabled(document.getElementById(id), true));
+    }
+
     /* 线性开关：画笔 / 套索都显示（各自独立存储） */
     syncLinearUI();
+
+    /* ★ 套索「强制直线」：单滑杆，0 = 关闭；只在套索模式显示 */
+    const bLassoAngleRowEl = document.getElementById('bLassoAngleRow');
+    const bLassoAngleEl    = document.getElementById('bLassoAngle');
+    const bLassoAngleValEl = document.getElementById('bLassoAngleVal');
+    if (bLassoAngleRowEl) bLassoAngleRowEl.hidden = !isLasso;
+    if (bLassoAngleEl && document.activeElement !== bLassoAngleEl) {
+      bLassoAngleEl.value = cfg.lassoStraightAngle;
+    }
+    if (bLassoAngleValEl) {
+      bLassoAngleValEl.textContent = cfg.lassoStraightAngle > 0 ? cfg.lassoStraightAngle + '°' : '关';
+    }
+
+    /* ★ 画笔「强制直线」：单滑杆，0 = 关闭；只在画笔模式显示 */
+    const bBrushAngleRowEl = document.getElementById('bBrushAngleRow');
+    const bBrushAngleEl    = document.getElementById('bBrushAngle');
+    const bBrushAngleValEl = document.getElementById('bBrushAngleVal');
+    if (bBrushAngleRowEl) bBrushAngleRowEl.hidden = !isLine;
+    if (bBrushAngleEl && document.activeElement !== bBrushAngleEl) {
+      bBrushAngleEl.value = cfg.brushStraightAngle;
+    }
+    if (bBrushAngleValEl) {
+      bBrushAngleValEl.textContent = cfg.brushStraightAngle > 0 ? cfg.brushStraightAngle + '°' : '关';
+    }
 
     /* 直线的 alpha 渐变开关行：只在 gradient 模式显示 */
     const bGradAlphaRowEl = document.getElementById('bGradAlphaRow');
@@ -7924,8 +8086,16 @@ let tfLastClickR = -1, tfLastClickC = -1;
 
 /* 当前投影变换的 homography（null = 无）；透视细分渲染专用 */
 let tfPerspectiveH  = null;
-/* 拖拽开始时的控制网格快照，用作透视细分的源空间 */
+/* 透视细分的源空间（渲染时用：细分它、再逐点过 H） */
 let tfPerspectiveOq = null;
+/* ★ 一次「透视会话」里固定不变的源网格。
+   ── 为什么不能每次拖角都拿当前网格当源：拖过一次角之后，网格已经被
+      射影变换拧过，不再是均匀网格；而 getRenderVerts 是用「三角形仿射」
+      去细分源网格的，仿射细分 ≠ 射影细分 → 第二次、第三次拖角会把
+      误差一层层叠上去，原本笔直的线就被拧成波浪线。
+   ── 固定源网格 + 累积 homography（H_new = H_delta · H_old）后，
+      多次拖角等价于「一次性的一次单应变换」，直线恒为直线。 */
+let tfPerspectiveSrc = null;
 /* ★ 每个 4×4 单元 2 个三角形的"初始朝向"参考符号（进入 T 时全 +1）
    ── 拖顶点钳制时直接用这个绝对值判断，不依赖 orig 位置的合法性，
       避免"两次拖拽后 orig 变非法 → 钳制跳过"的问题。 */
@@ -8023,7 +8193,10 @@ function getRenderVerts() {
     const oq = tfPerspectiveOq || tfVertices;
     const H  = tfPerspectiveH;
     const rows = tfGridRows, cols = tfGridCols;
-    const SUB  = 4;
+    /* ★ 透视活跃时用 8 倍细分（24×24）：
+       三角形仿射只是「单应」的近似，细分越密误差越小（4 倍 → 误差约 1/4）。
+       H 为空时保持 4 倍（原有的网格变形行为完全不变）。 */
+    const SUB  = tfPerspectiveH ? 8 : 4;
     const subRows = rows * SUB;
     const subCols = cols * SUB;
     const verts = [];
@@ -8661,8 +8834,9 @@ function enterTransform() {
   tfActive = true;
   tfDrag = null;
   tfWarpMode = 'linear';
-  tfPerspectiveH  = null;
-  tfPerspectiveOq = null;
+  tfPerspectiveH   = null;
+  tfPerspectiveOq  = null;
+  tfPerspectiveSrc = null;
 
   /* ★ 记录每个 4×4 单元 2 个三角形的初始朝向（规则网格，都是 +1） */
   tfCellAreaSigns = [];
@@ -8704,8 +8878,9 @@ function cancelTransform() {
   tfBase = null;
   tfContent = null;
   tfVertices = null;
-  tfPerspectiveH  = null;
-  tfPerspectiveOq = null;
+  tfPerspectiveH   = null;
+  tfPerspectiveOq  = null;
+  tfPerspectiveSrc = null;
   tfCellAreaSigns = null;
   wglTexSrc = null;   /* ★ 强制下次重新上传纹理 */
   cvs.style.cursor = '';
@@ -8723,8 +8898,9 @@ function commitTransform() {
   tfBase = null;
   tfContent = null;
   tfVertices = null;
-  tfPerspectiveH  = null;
-  tfPerspectiveOq = null;
+  tfPerspectiveH   = null;
+  tfPerspectiveOq  = null;
+  tfPerspectiveSrc = null;
   tfCellAreaSigns = null;
   wglTexSrc = null;   /* ★ 强制下次重新上传纹理 */
   cvs.style.cursor = '';
@@ -9331,22 +9507,38 @@ function applyTransformDrag(e) {
         dstCorners[ci].x = Px;
         dstCorners[ci].y = Py;
 
-        /* 求 homography 并应用到所有顶点 */
-        const H = quadToQuadMatrix(srcCorners, dstCorners);
+        /* ★ 源网格在整个透视会话里保持固定（第一次拖角时拍一张），
+           并在整次拖动期间不变 —— 用拖动开始时的快照，不读全局。 */
+        if (!d.perspSrc) {
+          d.perspSrc = oq.map(row => row.map(p => ({ x: p.x, y: p.y })));
+        }
+        const srcGrid = d.perspSrc;
+
+        /* ★ 累积 homography：H = H_delta · H_prev
+           ── H_delta：本次「当前四角 → 新四角」
+           ── H_prev ：之前几次拖角累积的结果
+           ── 这样连续拖 4 个角 = 一次完整的单应变换，
+              不会像以前那样每次都在「已变形的网格」上重新近似。 */
+        const Hprev  = d.perspBefore || [1, 0, 0, 0, 1, 0, 0, 0, 1];
+        const Hdelta = quadToQuadMatrix(srcCorners, dstCorners);
+        const H = Hdelta ? mat3Mul(Hdelta, Hprev) : null;
         if (H) {
-          /* ★ 保存状态供透视细分渲染使用：
-             · tfPerspectiveH  = 当前 homography
-             · tfPerspectiveOq = 拖拽开始时的控制网格（源空间均匀分布）
-             这样 getRenderVerts 就能在 3×3 控制网格的基础上
-             用 H 透视细分出 12×12 渲染网格，避免三角形仿射折叠 */
-          tfPerspectiveH  = H;
-          tfPerspectiveOq = oq.map(row => row.map(p => ({ x: p.x, y: p.y })));
+          /* 归一化：多次相乘后 h33 会漂移，除回去避免数值变大/变小 */
+          if (Math.abs(H[8]) > 1e-12) {
+            const inv = 1 / H[8];
+            for (let k = 0; k < 9; k++) H[k] *= inv;
+          }
+
+          /* 供透视细分渲染使用：源空间固定，H 累积 */
+          tfPerspectiveH   = H;
+          tfPerspectiveOq  = srcGrid;
+          tfPerspectiveSrc = srcGrid;   /* 下一次拖角继续沿用同一个源网格 */
 
           const newVerts = [];
           for (let r = 0; r <= rows; r++) {
             const row = [];
             for (let c = 0; c <= cols; c++) {
-              const p  = oq[r][c];
+              const p  = srcGrid[r][c];
               const np = applyHomography(H, p.x, p.y);
               row.push(np ? { x: np.x, y: np.y } : { x: p.x, y: p.y });
             }
@@ -9355,8 +9547,9 @@ function applyTransformDrag(e) {
           tfVertices = newVerts;
         } else {
           /* H 退化 → 同步清空透视状态 */
-          tfPerspectiveH  = null;
-          tfPerspectiveOq = null;
+          tfPerspectiveH   = null;
+          tfPerspectiveOq  = null;
+          tfPerspectiveSrc = null;
           /* homography 退化（3 点共线等）→ 保守回退，不变形 */
           tfVertices = oq.map(row => row.map(p => ({ x: p.x, y: p.y })));
         }
@@ -11030,13 +11223,15 @@ let customShapes  = new Array(CUSTOM_SLOT_COUNT).fill(null);
 let customWeights = [2, 2, 2, 2, 2];
 let selectingSlot = -1;
 
-/* 自定义画笔按绘制模式独立存储（line / gradient 各自一份）。
-   lasso 不支持自定义画笔，不需要第三个键。 */
-const customBrushShapes = { line: null, gradient: null };
-const useCustomBrushMap = { line: false, gradient: false };
+/* 自定义画笔按绘制模式独立存储（线 / 渐变 / 套索各自一份）。
+   套索平时不画 dab，它的自定义画笔只在「按住 F 的阵列」里用。 */
+const customBrushShapes = { line: null, gradient: null, lasso: null };
+const useCustomBrushMap = { line: false, gradient: false, lasso: false };
 
 function getCustomBrushKey() {
-  return (cfg.paintMode === 'gradient') ? 'gradient' : 'line';
+  if (cfg.paintMode === 'gradient') return 'gradient';
+  if (cfg.paintMode === 'lasso')    return 'lasso';
+  return 'line';
 }
 function getCustomBrushShape() {
   return customBrushShapes[getCustomBrushKey()] || null;
@@ -11891,9 +12086,7 @@ function stampCustomShape(x, y, pressure, cs) {
 
   const baseA = rollCurPAlpha();
   let a = baseA * alphaFactor(pressure);
-  if (!cfg.placeAlphaPressure && !isCurPAlphaRangeMode() && baseA < 0.999) {
-    a *= rnd(0.75, 1);
-  }
+  /* 单一浓度模式严格按滑杆值（随机只在范围模式里发生） */
   a = Math.min(1, Math.max(0.02, a));
 
   /* 角度：direction 模式 = 方向传感器 + 偏移；其余模式 = 滑杆 × 压感倍率 */
@@ -12985,7 +13178,14 @@ function emitDabsAlongPolyline(pts, pStart, pEnd) {
     let d = spacing - dabPhase;
     while (d <= segLen) {
       const t = (traveled + d) / totalLen;
-      const p = pStart + (pEnd - pStart) * t;   // 沿几何位置线性插值压力
+      /* ★ 折线顶点带 p 时按段线性插值（画笔强制直线重绘用），
+         否则沿用整体 pStart→pEnd 的线性插值 */
+      let p;
+      if (pts[i].p !== undefined && pts[i+1].p !== undefined) {
+        p = pts[i].p + (pts[i+1].p - pts[i].p) * (d / segLen);
+      } else {
+        p = pStart + (pEnd - pStart) * t;
+      }
       paintDab(x0 + ux * d, y0 + uy * d, p);
       d += spacing;
     }
@@ -12994,7 +13194,353 @@ function emitDabsAlongPolyline(pts, pStart, pEnd) {
   }
 }
 
-function redrawLasso() {
+/* =========================================================
+   套索「强制直线」——抬笔时把手绘轮廓规整成直线边多边形
+   ---------------------------------------------------------
+   做法：Douglas–Peucker 简化 + 闭合路径拆分。
+   · 阈值按屏幕像素换算，缩放画布时手感一致（约 3~9 屏幕 px）；
+   · 以「离起点最远的点」把闭合环切成两条开放折线分别简化，
+     避免手绘起笔处被误判成角点（起点通常落在某条边的中间）；
+   · 简化后顶点直接连线，每条边都是严格直线。
+   ========================================================= */
+
+/* 迭代版 RDP：返回保留的顶点 */
+function rdpSimplify(pts, eps) {
+  const n = pts.length;
+  if (n < 3) return pts.slice();
+
+  const keep = new Uint8Array(n);
+  keep[0] = 1;
+  keep[n - 1] = 1;
+
+  const stack = [0, n - 1];
+  while (stack.length) {
+    const e = stack.pop();
+    const s = stack.pop();
+    if (e - s < 2) continue;
+
+    const ax = pts[s].x, ay = pts[s].y;
+    const bx = pts[e].x, by = pts[e].y;
+    const dx = bx - ax, dy = by - ay;
+    const len = Math.hypot(dx, dy);
+
+    let maxD = -1, idx = -1;
+    for (let i = s + 1; i < e; i++) {
+      const px = pts[i].x - ax, py = pts[i].y - ay;
+      const d = len < 1e-6 ? Math.hypot(px, py)
+                           : Math.abs(px * dy - py * dx) / len;
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+
+    if (maxD > eps) {
+      keep[idx] = 1;
+      stack.push(s, idx, idx, e);
+    }
+  }
+
+  const out = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push(pts[i]);
+  return out;
+}
+
+/* 按「最小转角」合并浅角：转角小于阈值的顶点视为同一条直线上的小起伏。
+   deg 越大 → 越多浅角被拉平（边更少）；
+   偏离保护用相对量（凸起超过相邻边一半才视为真转折），避免误删真实尖角。 */
+function mergeShallowCorners(poly, deg) {
+  if (!poly || poly.length <= 3) return poly;
+
+  const th  = Math.max(0, Math.min(89, Number(deg) || 0)) * Math.PI / 180;
+  const pts = poly.slice();
+  if (th <= 0) return pts;
+
+  let changed = true;
+  while (changed && pts.length > 3) {
+    changed = false;
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const cur  = pts[i];
+      const next = pts[(i + 1) % n];
+
+      const a1 = Math.atan2(cur.y - prev.y, cur.x - prev.x);
+      const a2 = Math.atan2(next.y - cur.y, next.x - cur.x);
+
+      let turn = Math.abs(a2 - a1);
+      if (turn > Math.PI) turn = Math.PI * 2 - turn;
+      if (turn >= th) continue;
+
+      /* 偏离保护：cur 到 prev→next 的距离超过相邻边一半 → 是真凸起，不删 */
+      const dx = next.x - prev.x, dy = next.y - prev.y;
+      const len = Math.hypot(dx, dy);
+      const dev = len < 1e-6
+        ? Math.hypot(cur.x - prev.x, cur.y - prev.y)
+        : Math.abs((cur.x - prev.x) * dy - (cur.y - prev.y) * dx) / len;
+      const lp = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+      const ln = Math.hypot(next.x - cur.x, next.y - cur.y);
+      if (dev > Math.min(lp, ln) * 0.5) continue;
+
+      pts.splice(i, 1);
+      changed = true;
+      break;
+    }
+  }
+  return pts;
+}
+
+/* 自由手绘轮廓 → 直线边多边形顶点（世界坐标）；失败返回 null */
+function straightenLassoPoints(srcPts) {
+  /* 角度 0 = 关闭：完全保持手绘原样 */
+  if (!(cfg.lassoStraightAngle > 0)) return null;
+  if (!srcPts || srcPts.length < 3) return null;
+
+  /* 1) 去重：相邻点过密会拖慢简化，也会制造伪角 */
+  const pts = [];
+  for (let i = 0; i < srcPts.length; i++) {
+    const p = srcPts[i];
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.75) {
+      pts.push({ x: p.x, y: p.y });
+    }
+  }
+  if (pts.length < 3) return null;
+
+  /* 2) 自适应阈值：世界坐标，换算后约 3~9 屏幕像素 */
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const diag = Math.hypot(maxX - minX, maxY - minY);
+  if (diag < 1) return null;
+
+  const vs  = Math.max(0.05, viewScale || 1);
+  const eps = Math.min(9, Math.max(3, diag * 0.02)) / vs;
+
+  /* 3) 闭合环拆成两条开放折线：起点 → 最远点 → 起点 */
+  const p0 = pts[0];
+  let far = 0, farD = -1;
+  for (let i = 1; i < pts.length; i++) {
+    const d = Math.hypot(pts[i].x - p0.x, pts[i].y - p0.y);
+    if (d > farD) { farD = d; far = i; }
+  }
+  if (farD < eps) return null;   // 整笔太小，保持原样
+
+  const A = pts.slice(0, far + 1);
+  const B = pts.slice(far);
+  B.push({ x: p0.x, y: p0.y });
+
+  const sA = rdpSimplify(A, eps);
+  const sB = rdpSimplify(B, eps);
+
+  /* 4) 合并（去掉重复的最远点与回到起点的收尾点） */
+  const out = sA.concat(sB.slice(1, sB.length - 1));
+
+  /* 末点离起点很近时丢掉，闭合边由路径自动补齐 */
+  while (out.length > 3) {
+    const last = out[out.length - 1];
+    if (Math.hypot(last.x - out[0].x, last.y - out[0].y) < eps * 1.25) out.pop();
+    else break;
+  }
+  if (out.length < 3) return null;
+
+  /* 5) 按用户设定的「角度」合并浅角（角度越大，越容易并成一条直线） */
+  const merged = mergeShallowCorners(out, cfg.lassoStraightAngle);
+  if (merged.length < 3) return null;
+
+  /* 6) 退化（面积近似为 0）时放弃 */
+  let area2 = 0;
+  for (let i = 0; i < merged.length; i++) {
+    const a = merged[i], b = merged[(i + 1) % merged.length];
+    area2 += a.x * b.y - b.x * a.y;
+  }
+  if (Math.abs(area2) * 0.5 < eps * eps) return null;
+
+  return merged;
+}
+
+/* 抬笔时套用「强制直线」：替换路径点后按折线重绘一次 */
+function applyLassoStraightToStroke() {
+  const simp = straightenLassoPoints(strokePts);
+  if (!simp) return false;
+  strokePts = simp;
+  redrawLasso(true);
+  return true;
+}
+
+/* =========================================================
+   画笔 / 放置散布的「强制直线」——开放折线版
+   ---------------------------------------------------------
+   与套索共用 RDP + 角度合并，区别：
+   · 首尾不闭合，转角只在中间顶点判断；
+   · 保留采样点上的附加字段（p 压力），重绘时按段插值。
+   ========================================================= */
+
+/* 角度合并（开放折线：首尾固定，不参与转角判断） */
+function mergeShallowCornersOpen(poly, deg) {
+  if (!poly || poly.length <= 2) return poly;
+
+  const th  = Math.max(0, Math.min(89, Number(deg) || 0)) * Math.PI / 180;
+  const pts = poly.slice();
+  if (th <= 0) return pts;
+
+  let changed = true;
+  while (changed && pts.length > 2) {
+    changed = false;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const prev = pts[i - 1];
+      const cur  = pts[i];
+      const next = pts[i + 1];
+
+      const a1 = Math.atan2(cur.y - prev.y, cur.x - prev.x);
+      const a2 = Math.atan2(next.y - cur.y, next.x - cur.x);
+
+      let turn = Math.abs(a2 - a1);
+      if (turn > Math.PI) turn = Math.PI * 2 - turn;
+      if (turn >= th) continue;
+
+      /* 偏离保护：凸起超过相邻边一半 → 真转折，不删 */
+      const dx = next.x - prev.x, dy = next.y - prev.y;
+      const len = Math.hypot(dx, dy);
+      const dev = len < 1e-6
+        ? Math.hypot(cur.x - prev.x, cur.y - prev.y)
+        : Math.abs((cur.x - prev.x) * dy - (cur.y - prev.y) * dx) / len;
+      const lp = Math.hypot(cur.x - prev.x, cur.y - prev.y);
+      const ln = Math.hypot(next.x - cur.x, next.y - cur.y);
+      if (dev > Math.min(lp, ln) * 0.5) continue;
+
+      pts.splice(i, 1);
+      changed = true;
+      break;
+    }
+  }
+  return pts;
+}
+
+/* 开放折线简化；失败返回 null */
+function straightenOpenPoints(srcPts, angleDeg) {
+  /* 角度 0 = 关闭 */
+  if (!(angleDeg > 0)) return null;
+  if (!srcPts || srcPts.length < 3) return null;
+
+  const pts = [];
+  for (let i = 0; i < srcPts.length; i++) {
+    const p = srcPts[i];
+    const last = pts[pts.length - 1];
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.75) pts.push(p);
+  }
+  if (pts.length < 3) return null;
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of pts) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const diag = Math.hypot(maxX - minX, maxY - minY);
+  if (diag < 1) return null;
+
+  const vs  = Math.max(0.05, viewScale || 1);
+  const eps = Math.min(9, Math.max(3, diag * 0.02)) / vs;
+
+  let out = rdpSimplify(pts, eps);
+  out = mergeShallowCornersOpen(out, angleDeg);
+  return out.length >= 2 ? out : null;
+}
+
+/* 画笔：抬笔时按折线重绘整条笔画（dab 参数沿用当前笔刷设置） */
+function applyBrushStraightToStroke() {
+  if (!strokeRawPts || strokeRawPts.length < 4) return false;
+
+  const v = straightenOpenPoints(strokeRawPts, cfg.brushStraightAngle);
+  if (!v || v.length < 2) return false;
+
+  const p0 = (v[0].p !== undefined) ? v[0].p : 0.5;
+  const pN = (v[v.length - 1].p !== undefined) ? v[v.length - 1].p : p0;
+
+  /* 清空并重置 dab 状态，从头沿折线重绘 */
+  clearStrokeBuf();
+  prepStrokeCtx(p0);
+
+  dabPhase = 0;
+  lineProgress = 0;
+  hasFirstMove = true;
+  smoothPressure = p0;
+  prevSmoothX = v[0].x;
+  prevSmoothY = v[0].y;
+  prevMidX = v[0].x;
+  prevMidY = v[0].y;
+
+  paintDab(v[0].x, v[0].y, p0);
+  emitDabsAlongPolyline(v, p0, pN);
+
+  /* 更新线性渐变使用的路径点 */
+  brushPts = v.map(p => ({ x: p.x, y: p.y }));
+  return true;
+}
+
+/* 放置散布：丢弃本次已放的形状，再沿折线重新散布（间距规则与拖动时一致） */
+function applyScatterStraightToStroke() {
+  if (!placePts || placePts.length < 3) return false;
+
+  const v = straightenOpenPoints(placePts, cfg.scatterStraightAngle);
+  if (!v || v.length < 2) return false;
+
+  /* 非橡皮形状都画在 strokeBuf 里，清空即可丢弃本次结果；
+     橡皮散布直接写 baseCvs，需要用绘制前快照回滚。 */
+  const isEraseScatter = (strokeBlend === 'destination-out');
+  if (isEraseScatter && !placeBaseSnapshot) return false;
+
+  clearStrokeBuf();
+
+  if (isEraseScatter) {
+    const c = baseCvs.getContext('2d');
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
+    c.globalAlpha = 1;
+    c.clearRect(0, 0, baseCvs.width, baseCvs.height);
+    c.drawImage(placeBaseSnapshot, 0, 0);
+    c.restore();
+  }
+
+  /* 沿折线重新散布 */
+  const spacing = Math.max(2, cfg.pSpacing);
+  const pv = q => (q.p !== undefined ? q.p : 0.5);
+
+  stampShape(v[0].x, v[0].y, pv(v[0]));
+
+  let acc = 0;
+  for (let i = 1; i < v.length; i++) {
+    const a = v[i - 1], b = v[i];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 0.01) continue;
+
+    const ux = dx / len, uy = dy / len;
+    let travelled = 0;
+    while (acc + (len - travelled) >= spacing) {
+      const need = spacing - acc;
+      travelled += need;
+      acc = 0;
+      const t = travelled / len;
+      stampShape(
+        a.x + ux * travelled,
+        a.y + uy * travelled,
+        pv(a) + (pv(b) - pv(a)) * t
+      );
+    }
+    acc += len - travelled;
+  }
+
+  placePts = v.map(q => ({ x: q.x, y: q.y }));
+  return true;
+}
+
+
+function redrawLasso(straight) {
   clearStrokeBuf();
   prepStrokeCtx(curPressure);
 
@@ -13034,9 +13580,10 @@ function redrawLasso() {
     g.lineWidth = sctx.lineWidth;
   }
 
-  /* ★ 对套索轨迹应用噪波置换，改变形状 */
+  /* ★ 对套索轨迹应用噪波置换，改变形状
+     （强制直线的这一次重绘不做置换，否则顶点会被推歪，直线感被破坏） */
   const rawPts = strokePts;
-  const pts = rawPts.map(p => {
+  const pts = straight ? rawPts : rawPts.map(p => {
     if (strokeErasing) return p;
     return getNoiseDistortion(p.x, p.y, curPressure);
   });
@@ -13078,21 +13625,30 @@ function redrawLasso() {
     return;
   }
 
-  g.beginPath();
-  const mx0 = (pts[0].x + pts[1].x) / 2;
-  const my0 = (pts[0].y + pts[1].y) / 2;
-  g.moveTo(mx0, my0);
+  if (straight) {
+    /* 强制直线：顶点直连 + 闭合，边严格为直线（不能用二次曲线平滑，
+       否则角点会被削圆） */
+    g.beginPath();
+    g.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < n; i++) g.lineTo(pts[i].x, pts[i].y);
+    g.closePath();
+  } else {
+    g.beginPath();
+    const mx0 = (pts[0].x + pts[1].x) / 2;
+    const my0 = (pts[0].y + pts[1].y) / 2;
+    g.moveTo(mx0, my0);
 
-  for (let i = 1; i < n - 1; i++) {
-    const cur  = pts[i];
-    const next = pts[i + 1];
-    const mx = (cur.x + next.x) / 2;
-    const my = (cur.y + next.y) / 2;
-    g.quadraticCurveTo(cur.x, cur.y, mx, my);
+    for (let i = 1; i < n - 1; i++) {
+      const cur  = pts[i];
+      const next = pts[i + 1];
+      const mx = (cur.x + next.x) / 2;
+      const my = (cur.y + next.y) / 2;
+      g.quadraticCurveTo(cur.x, cur.y, mx, my);
+    }
+    const last = pts[n - 1];
+    g.quadraticCurveTo(last.x, last.y, mx0, my0);
+    g.closePath();
   }
-  const last = pts[n - 1];
-  g.quadraticCurveTo(last.x, last.y, mx0, my0);
-  g.closePath();
 
   if (isErase) {
     g.fillStyle = '#ffffff';
@@ -13137,7 +13693,11 @@ function redrawLasso() {
    重置 transform 让 blur 半径是物理像素 —— 这样在高 dpr 下视觉
    宽度也一致（CSS 视觉半径 ≈ blurR / dpr）。 */
 function flushLassoBlur(tmpCvs, softness) {
-  const blurR = Math.max(0.5, softness * 8);
+  /* 模糊量随笔宽（也就是套索边的粗细）走，不再固定 8px——
+     否则大笔宽 + 最低硬度时边缘仍然很硬 */
+  const lwDev = Math.max(1, sctx.lineWidth) * dpr;
+  /* 最低硬度要明显看得出糊：模糊量按笔宽放大，并且有 10px 起步的基数 */
+  const blurR = Math.pow(softness, 0.8) * Math.max(18, Math.min(70, lwDev * 1.05 + 8));
   sctx.save();
   sctx.setTransform(1, 0, 0, 1, 0, 0);
   sctx.filter = `blur(${blurR}px)`;
@@ -13179,7 +13739,8 @@ function applyLassoEraseToBase() {
     tmp.height = strokeBuf.height;
     const tctx = tmp.getContext('2d');
     tctx.setTransform(1, 0, 0, 1, 0, 0);
-    tctx.filter = `blur(${Math.max(0.5, softness * 8)}px)`;
+    const lwDevE = Math.max(1, cfg.bEraserWidth) * dpr;
+    tctx.filter = `blur(${Math.pow(softness, 0.8) * Math.max(18, Math.min(70, lwDevE * 1.05 + 8))}px)`;
     tctx.drawImage(strokeBuf, 0, 0);
     tctx.filter = 'none';
     bctx.drawImage(tmp, 0, 0);
@@ -13420,7 +13981,15 @@ function getSoftBrushStamp(radiusCss, hardness, color) {
   const key = rq + '|' + hardness.toFixed(3) + '|' + color + '|' + dpr;
   if (_softStamp.key === key) return _softStamp;
 
-  const radiusPx = rq * dpr;
+  /* ★ 软边剖面：PS 软笔刷 / 喷枪的感觉
+     ── 核心（全不透明）半径 = 硬度 × 半径
+     ── 从核心到支撑半径做 (1-q²)² 衰减：到支撑半径时值恰好为 0、斜率也为 0，
+        不会像以前那样在边缘残留 4~5% 的 alpha 形成一圈硬边（就是「不平滑」的来源）
+     ── 支撑半径随硬度降低略微外扩，软笔看起来比标称尺寸稍大一点 */
+  const soft = Math.max(0, Math.min(1, 1 - hardness));
+  const radiusPx = Math.max(1 * dpr, rq * (1 + 0.45 * soft) * dpr);  /* 支撑半径 */
+  const corePx   = rq * hardness * dpr;                              /* 核心半径 */
+  const hFrac    = Math.max(0, Math.min(0.985, corePx / radiusPx));
   const pad = 2;                                  /* 留 2px 余量给抗锯齿 */
   const sizePx = Math.max(2, Math.ceil(radiusPx * 2 + pad));
 
@@ -13442,10 +14011,20 @@ function getSoftBrushStamp(radiusCss, hardness, color) {
     centerPx, centerPx, radiusPx
   );
   const c1 = hslStrToHsla(color, 1);
-  const c0 = hslStrToHsla(color, 0);
-  grad.addColorStop(0, c1);
-  if (hardness > 0.001 && hardness < 0.999) grad.addColorStop(hardness, c1);
-  grad.addColorStop(1, c0);
+  /* (1-q²)² 衰减：边缘值与斜率同时归零 → 真正的柔边，没有硬边圈 */
+  const N = 40;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    let a;
+    if (t <= hFrac) {
+      a = 1;
+    } else {
+      const q = (t - hFrac) / Math.max(1e-6, 1 - hFrac);
+      const w = 1 - q * q;
+      a = Math.pow(w, 1.25);
+    }
+    grad.addColorStop(t, a >= 0.999 ? c1 : hslStrToHsla(color, a));
+  }
   cx.fillStyle = grad;
   cx.fillRect(0, 0, sizePx, sizePx);
 
@@ -13932,6 +14511,7 @@ function startPaintStroke(x, y, pressure) {
   strokeAlpha = strokePaintMode === 'line' ? 1 : Math.max(0.02, getCurBAlpha());
 
   strokeIsPaint = true;
+  strokeRawPts = [];
 
   clearStrokeBuf();
   prepStrokeCtx(pressure);
@@ -13942,6 +14522,7 @@ function startPaintStroke(x, y, pressure) {
 
   if (strokePaintMode === 'line') {
     brushPts = [{ x, y }];              // ← 新增：路径点
+    strokeRawPts = [{ x, y, p: pressure }];   // 强制直线重绘用（含压力）
     lineProgress = 0;
     dabPhase = 0;
     prevSmoothX = x;
@@ -14027,6 +14608,12 @@ function continuePaintStroke(x, y, pressure) {
         Math.hypot(smoothPt.x - brushPts[brushPts.length - 1].x,
                    smoothPt.y - brushPts[brushPts.length - 1].y) > 5) {
       brushPts.push({ x: smoothPt.x, y: smoothPt.y });
+    }
+    /* ★ 强制直线：更细地记录原始点 + 压力，抬笔时据此重绘折线 */
+    if (strokeRawPts.length === 0 ||
+        Math.hypot(smoothPt.x - strokeRawPts[strokeRawPts.length - 1].x,
+                   smoothPt.y - strokeRawPts[strokeRawPts.length - 1].y) > 2) {
+      strokeRawPts.push({ x: smoothPt.x, y: smoothPt.y, p: pressure });
     }
 
     const prevPressure = smoothPressure;
@@ -14460,9 +15047,26 @@ function updateLqCursor(x, y, e) {
 }
 
 function updateBrushCursor(x, y, e) {
+  /* 阵列里按住 X 调大小 → 需要露出圆形尺寸光标（CSS 有对应放行规则） */
+  document.body.classList.toggle('size-adjust', !!(arrayMode && sizeHeld));
+
   if (tfActive) { brushCursor.style.display = 'none'; return; }
   if (selecting) { brushCursor.style.display = 'none'; return; }
   if (spaceMode === 'pan' || spaceMode === 'zoom') { brushCursor.style.display = 'none'; return; }
+
+  /* ★ 阵列模式 + 按住 X：显示圆形尺寸光标，大小 = 当前工具的尺寸（也就是 X 调的那个值） */
+  if (arrayMode && sizeHeld) {
+    const rawSize = arraySize();
+    const size = Math.max(4, Math.min(500, rawSize * viewScale));
+    brushCursor.style.display = 'block';
+    brushCursor.style.left = x + 'px';
+    brushCursor.style.top  = y + 'px';
+    brushCursor.style.width  = size + 'px';
+    brushCursor.style.height = size + 'px';
+    brushCursor.style.borderColor = 'rgba(255,214,102,.95)';   // 黄色 = 调尺寸中
+    brushCursor.style.boxShadow = '0 0 0 1px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,214,102,.35)';
+    return;
+  }
 
   /* ★ A 键：加深 / 减淡圆形笔刷光标（优先于 G 等其他工具） */
   if (aHeld && !e || aHeld) {
@@ -14942,6 +15546,9 @@ function fishUnmapPt(x, y) {
    越靠近圆形边界，逆变换半径越趋近无穷（tan 发散），不夹住的话
    指针一旦跑出球外，笔迹就会乱飞。夹到 98.5% 边界内，等于「球外面画不出去」。 */
 function fishClampIn(x, y) {
+  /* ★ 只有开着鱼眼才夹：关掉鱼眼时“球”根本不存在，指针不该有任何范围限制，
+     否则拖灭点会被一个看不见的圆挡住（表现为「灭点挪不出某个范围」）。 */
+  if (!fishIsOn()) return { x, y };
   const P = fishPoleWorld(), f = fishF();
   const lim = (Math.PI / 2) * f * 0.985;
   const vx = x - P.x, vy = y - P.y;
@@ -16753,6 +17360,8 @@ document.addEventListener('pointerdown', e => {
 
 /* 当前工具是否支持通过 X 键调笔刷大小 */
 function canAdjustSize() {
+  /* 阵列填充：X 调的正是落点大小（跟着当前工具走） */
+  if (arrayMode) return true;
   /* A 键加深 / 减淡模式：也允许 X 调它的笔刷大小 */
   if (aHeld) return true;
   if (cfg.tool === 'place') return cfg.ctrlMode !== 'drag';
@@ -17404,9 +18013,1088 @@ function abortActive() {
   lqCursor.style.display = 'none';
 }
 
+/* =========================================================
+   按住 F：阵列填充
+   ---------------------------------------------------------
+   · 按住 F 才生效，松开即恢复普通绘制（Esc 也可取消）
+   · 拖框圈区域（青色半透明 + 虚线），抬笔取四角做透视后铺满
+   · 形状来源：画笔/渐变 → 各自自定义画笔；套索 → 套索自己的自定义画笔；
+                放置 → 「形状」下拉（随机 = 每个随机，线/填充/混合生效）；其它 → 圆形
+   · 大小跟随当前工具（画笔笔宽 / 形状尺寸）；面板只调 横向 / 纵向间距
+   ========================================================= */
+let arrayMode = false;
+let arrayActive = false;
+let arrayPts = [];
+let arrayPointerId = null;
+/* 大小不再单独设滑杆：直接用当前工具自己的大小（画笔笔宽 / 散布形状尺寸 …） */
+const arrayCfg = { gapX: 6, gapY: 6 };
+const arrayPanelEl = document.getElementById('arrayPanel');
+
+/* 当前工具的实际尺寸（阵列的「大小」） */
+function arraySize() {
+  if (cfg.tool === 'paint') {
+    if (cfg.paintMode === 'gradient') {
+      return cfg.gradientWidthRangeMode
+        ? (cfg.gradientWidthMin + cfg.gradientWidthMax) / 2
+        : cfg.gradientWidth;
+    }
+    return cfg.bWidthRangeMode ? (cfg.bWidthMin + cfg.bWidthMax) / 2 : cfg.bWidth;
+  }
+  if (cfg.tool === 'place') return cfg.pSize;
+  return 24;
+}
+
+/* 松开 F 后如果鼠标正停在面板上（想拖滑杆），面板先留着 */
+let arrayPanelHover = false;
+if (arrayPanelEl) {
+  arrayPanelEl.addEventListener('pointerenter', () => { arrayPanelHover = true; });
+  arrayPanelEl.addEventListener('pointerleave', () => {
+    arrayPanelHover = false;
+    if (!arrayMode) arrayPanelSync();
+  });
+}
+
+function arrayPanelSync() {
+  if (arrayPanelEl) arrayPanelEl.style.display = (arrayMode || arrayPanelHover) ? 'flex' : 'none';
+  document.body.classList.toggle('array-mode', arrayMode);
+  cvs.style.cursor = arrayMode ? 'crosshair' : '';
+  const badgeEl = document.getElementById('apBadge');
+  if (badgeEl) badgeEl.textContent = arraySourceLabel(arraySourceKind());
+  const sizeInfoEl = document.getElementById('apSizeInfo');
+  if (sizeInfoEl) {
+    const kind = arraySourceKind();
+    const sz = Math.round(arraySize() * 10) / 10;
+    const name = (kind === 'scatter' || kind === 'drag') ? '形状'
+               : (kind === 'gradient') ? '渐变线'
+               : (kind === 'lasso') ? '套索' : '画笔';
+    sizeInfoEl.textContent = name + ' ' + sz + 'px';
+    sizeInfoEl.title = '大小跟随当前工具的尺寸设置，在左侧面板调整';
+  }
+  const hintEl = document.getElementById('apHint');
+  if (hintEl) {
+    const kind = arraySourceKind();
+    if (kind === 'scatter' || kind === 'drag') {
+      hintEl.textContent = '按住左键圈出区域，抬笔按「形状」下拉所选形状铺满（随机 = 每个随机）· 松开 F 退出';
+    } else if (kind === 'brush') {
+      hintEl.textContent = '按住左键圈出区域，抬笔按画笔设置（大小/角度/圆度/硬度/浓度/噪波）沿透视铺满 · 松开 F 退出';
+    } else if (kind === 'lasso') {
+      hintEl.textContent = '按住左键圈出区域，抬笔用套索自己的自定义画笔沿透视铺满 · 松开 F 退出';
+    } else {
+      hintEl.textContent = '按住左键圈出区域，抬笔取四个角按透视铺满 · 松开 F 退出';
+    }
+  }
+}
+
+/* 阵列用哪种形状来源：
+   · 画笔 / 渐变线 → 各自的自定义画笔
+   · 套索          → 套索自己的自定义画笔
+   · 放置          → 「形状」下拉菜单（随机 → 每个形状随机，线/填充/混合都生效）
+   · 其它工具      → 圆形 */
+function arraySourceKind() {
+  if (cfg.tool === 'paint') {
+    if (cfg.paintMode === 'lasso')    return 'lasso';
+    if (cfg.paintMode === 'gradient') return 'gradient';
+    return 'brush';
+  }
+  if (cfg.tool === 'place') return cfg.ctrlMode === 'drag' ? 'drag' : 'scatter';
+  return 'circle';
+}
+
+function arraySourceLabel(kind) {
+  switch (kind) {
+    case 'lasso':    return '套索';
+    case 'gradient': return '渐变线';
+    case 'brush':    return '画笔';
+    case 'scatter':  return '散布';
+    case 'drag':     return '拖拽';
+    default:         return '圆形';
+  }
+}
+
+function exitArrayMode() {
+  if (!arrayMode) return;
+  arrayMode = false;
+  arrayActive = false;
+  arrayPts = [];
+  arrayPointerId = null;
+  document.body.classList.remove('size-adjust');   /* 退出时别把尺寸光标的状态留在 body 上 */
+  arrayPanelSync();
+  if (typeof updateUIState === 'function') updateUIState();   // 套索自定义画笔回到置灰
+  renderView();
+}
+
+function enterArrayMode() {
+  if (arrayMode) return;
+
+  /* 与色阶预览面板同位置，先关掉避免叠在一起 */
+  if (typeof LV !== 'undefined' && LV.open) lvSetOpen(false);
+
+  arrayMode = true;
+  arrayActive = false;
+  arrayPts = [];
+  arrayPanelSync();
+  if (typeof updateUIState === 'function') updateUIState();   // 套索自定义画笔变为可编辑
+  renderView();
+}
+
+function toggleArrayMode() {
+  arrayMode ? exitArrayMode() : enterArrayMode();
+}
+
+/* 面板滑杆 */
+(function bindArrayPanel() {
+  const bind = (id, vid, key) => {
+    const el = document.getElementById(id);
+    const vEl = document.getElementById(vid);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const v = parseInt(el.value, 10);
+      arrayCfg[key] = Number.isFinite(v) ? v : 0;
+      if (vEl) vEl.textContent = arrayCfg[key];
+    });
+  };
+  bind('apGapX', 'apGapXV', 'gapX');
+  bind('apGapY', 'apGapYV', 'gapY');
+
+  const closeEl = document.getElementById('apClose');
+  if (closeEl) closeEl.addEventListener('click', exitArrayMode);
+})();
+
+/* F：按住 = 阵列填充，松开 = 恢复；Esc 也可立即退出 */
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  const typing = t && (t.tagName === 'TEXTAREA' || t.isContentEditable ||
+    (t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button'].includes(t.type)));
+  if (typing) return;
+
+  if (e.key === 'f' || e.key === 'F' || e.code === 'KeyF') {
+    e.preventDefault();
+    if (e.repeat) return;      // 长按的重复事件不再处理
+    enterArrayMode();
+  } else if (arrayMode && (e.key === 'Escape' || e.code === 'Escape')) {
+    e.preventDefault();
+    exitArrayMode();
+  }
+});
+
+window.addEventListener('keyup', e => {
+  if (e.key === 'f' || e.key === 'F' || e.code === 'KeyF') exitArrayMode();
+});
+
+/* 面板里的大小跟随当前工具：拖动左侧滑杆时同步刷新显示 */
+document.addEventListener('input', () => { if (arrayMode) arrayPanelSync(); });
+
+/* 切窗口 / 失焦时别卡在阵列模式 */
+window.addEventListener('blur', () => { if (arrayMode) exitArrayMode(); });
+
+/* 区域预览：半透明填充 + 青色虚线 + 起笔点 */
+function drawArrayPreview() {
+  if (!arrayPts || arrayPts.length < 2) return;
+
+  vctx.setTransform(
+    viewScale * dpr, 0, 0, viewScale * dpr,
+    viewOffsetX * dpr, viewOffsetY * dpr
+  );
+  vctx.save();
+  vctx.beginPath();
+  vctx.moveTo(arrayPts[0].x, arrayPts[0].y);
+  for (let i = 1; i < arrayPts.length; i++) vctx.lineTo(arrayPts[i].x, arrayPts[i].y);
+  vctx.closePath();
+
+  vctx.fillStyle = 'rgba(110,231,255,0.13)';
+  vctx.fill();
+
+  vctx.lineJoin = 'round';
+  vctx.lineCap = 'round';
+  vctx.lineWidth = 1.5 / viewScale;
+  vctx.setLineDash([7 / viewScale, 5 / viewScale]);
+
+  vctx.strokeStyle = 'rgba(0,0,0,0.8)';
+  vctx.lineDashOffset = 4 / viewScale;
+  vctx.stroke();
+
+  vctx.strokeStyle = '#6ee7ff';
+  vctx.lineDashOffset = 0;
+  vctx.stroke();
+
+  /* 起笔点 */
+  vctx.setLineDash([]);
+  vctx.beginPath();
+  vctx.arc(arrayPts[0].x, arrayPts[0].y, 3.2 / viewScale, 0, TAU);
+  vctx.fillStyle = '#ff5f6d';
+  vctx.fill();
+
+  /* ★ 四角 + 投影网格预览：让使用者先看到阵列会贴成什么透视 */
+  const quad  = arrayFindQuad(arrayPts);
+  const frame = quad ? arrayQuadFrame(quad) : null;
+  if (frame) {
+    const size  = Math.max(2, arraySize());
+    const g = arrayLayout(frame, size, arrayCfg.gapX, arrayCfg.gapY);
+    const { M, nx, ny, stepX, stepY, offX, offY } = g;
+
+    vctx.beginPath();
+    const seg = (x0, y0, x1, y1) => {
+      const a = applyHomography(M, x0, y0), b = applyHomography(M, x1, y1);
+      if (!a || !b) return;
+      vctx.moveTo(a.x, a.y);
+      vctx.lineTo(b.x, b.y);
+    };
+    for (let i = 0; i < nx; i++) seg(offX + i * stepX, offY, offX + i * stepX, offY + (ny - 1) * stepY);
+    for (let j = 0; j < ny; j++) seg(offX, offY + j * stepY, offX + (nx - 1) * stepX, offY + j * stepY);
+    vctx.setLineDash([]);
+    vctx.lineWidth = 1 / viewScale;
+    vctx.strokeStyle = 'rgba(110,231,255,0.34)';
+    vctx.stroke();
+
+    /* 四角 */
+    vctx.beginPath();
+    vctx.moveTo(quad[0].x, quad[0].y);
+    for (let i = 1; i < 4; i++) vctx.lineTo(quad[i].x, quad[i].y);
+    vctx.closePath();
+    vctx.lineWidth = 1.4 / viewScale;
+    vctx.strokeStyle = 'rgba(110,231,255,0.95)';
+    vctx.stroke();
+
+    vctx.fillStyle = '#6ee7ff';
+    for (const q of quad) {
+      vctx.beginPath();
+      vctx.arc(q.x, q.y, 2.6 / viewScale, 0, TAU);
+      vctx.fill();
+    }
+  }
+
+  vctx.restore();
+  vctx.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+/* 射线法：点是否在多边形内 */
+function arrayPointInPoly(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const xi = pts[i].x, yi = pts[i].y;
+    const xj = pts[j].x, yj = pts[j].y;
+    if (((yi > y) !== (yj > y)) &&
+        (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/* ---------- 四角提取 + 透视映射 ---------- */
+
+/* 凸包（Andrew monotone chain），返回按环绕顺序排列的点 */
+function arrayHull(src) {
+  const pts = [];
+  for (const p of src) {
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
+    const last = pts[pts.length - 1];
+    if (last && Math.abs(p.x - last.x) < 0.4 && Math.abs(p.y - last.y) < 0.4) continue;
+    pts.push({ x: p.x, y: p.y });
+  }
+  if (pts.length < 3) return [];
+  pts.sort((a, b) => (a.x === b.x ? a.y - b.y : a.x - b.x));
+
+  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lower = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop();
+    lower.push(p);
+  }
+  const upper = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop();
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.concat(upper);
+}
+
+function arrayPolyArea(pts) {
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length];
+    a += p.x * q.y - q.x * p.y;
+  }
+  return a * 0.5;
+}
+
+/* b 处的转角（0 = 三点共线，PI/2 = 直角） */
+function arrayTurnAngle(a, b, c) {
+  const v1x = b.x - a.x, v1y = b.y - a.y;
+  const v2x = c.x - b.x, v2y = c.y - b.y;
+  const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+  if (l1 < 1e-6 || l2 < 1e-6) return 0;
+  let cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+  cos = Math.max(-1, Math.min(1, cos));
+  return Math.acos(cos);
+}
+
+/* 从手绘轮廓里找出四个角：
+   先求凸包 → 剔除近共线的毛刺点（例如收笔点与起点几乎重合）→
+   再反复削掉「削掉后损失面积最小」的顶点，直到只剩 4 个。
+   这样手绘的波浪边会被吸收，保留的正是视觉上的四个角。 */
+function arrayFindQuad(poly) {
+  const hull = arrayHull(poly);
+  if (hull.length < 4) return null;
+
+  const h = hull.slice();
+
+  /* 1) 近共线顶点剔除：三角形/直线这类退化轮廓不该被凑成四边形 */
+  const MIN_TURN = 10 * Math.PI / 180;
+  let dirty = true;
+  while (dirty && h.length > 3) {
+    dirty = false;
+    for (let i = 0; i < h.length; i++) {
+      const n = h.length;
+      const a = h[(i - 1 + n) % n], b = h[i], c = h[(i + 1) % n];
+      if (arrayTurnAngle(a, b, c) < MIN_TURN) { h.splice(i, 1); dirty = true; break; }
+    }
+  }
+  if (h.length < 4) return null;
+
+  /* 2) 削到 4 个角 */
+  while (h.length > 4) {
+    let idx = 0, minA = Infinity;
+    const n = h.length;
+    for (let i = 0; i < n; i++) {
+      const a = h[(i - 1 + n) % n], b = h[i], c = h[(i + 1) % n];
+      const t = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) * 0.5;
+      if (t < minA) { minA = t; idx = i; }
+    }
+    h.splice(idx, 1);
+  }
+
+  /* 3) 结果校验：面积太小或仍有近乎共线的角，就放弃透视、退回平面 */
+  if (Math.abs(arrayPolyArea(h)) < 25) return null;
+  for (let i = 0; i < 4; i++) {
+    if (arrayTurnAngle(h[(i - 1 + 4) % 4], h[i], h[(i + 1) % 4]) < MIN_TURN) return null;
+  }
+  return h;
+}
+
+/* 四边形 → 「正面矩形」的映射参数：
+   W/H 取对边长度的均值，M 把 (0,0)-(W,H) 的矩形投到四边形上 */
+function arrayQuadFrame(quad) {
+  if (!quad || quad.length < 4) return null;
+
+  /* 起始角选「最接近水平」的那条边，保证「横向间距」确实作用在横向，
+     不会因为凸包的起始点不同而和纵向互换 */
+  let best = 0, bestScore = -Infinity;
+  for (let s = 0; s < 4; s++) {
+    const a = quad[s], b = quad[(s + 1) % 4];
+    const score = Math.abs(b.x - a.x) - Math.abs(b.y - a.y);
+    if (score > bestScore) { bestScore = score; best = s; }
+  }
+  const q = [0, 1, 2, 3].map(i => quad[(best + i) % 4]);
+
+  const W = (Math.hypot(q[1].x - q[0].x, q[1].y - q[0].y) +
+             Math.hypot(q[2].x - q[3].x, q[2].y - q[3].y)) / 2;
+  const H = (Math.hypot(q[3].x - q[0].x, q[3].y - q[0].y) +
+             Math.hypot(q[2].x - q[1].x, q[2].y - q[1].y)) / 2;
+  if (!(W > 4 && H > 4)) return null;
+
+  const M = quadToQuadMatrix(
+    [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: W, y: H }, { x: 0, y: H }],
+    q
+  );
+  return M ? { W, H, M, quad: q } : null;
+}
+
+/* 透视网格参数：网格按「区域中心处的形状大小 = 滑杆值」归一化，
+   近端会被放大、远端缩小，形成真正的近大远小 */
+function arrayLayout(frame, size, gapX, gapY) {
+  const { W, H, M } = frame;
+  const e = 0.6;
+
+  const jac = (x, y) => {
+    const px0 = applyHomography(M, x + e, y), px1 = applyHomography(M, x - e, y);
+    const py0 = applyHomography(M, x, y + e), py1 = applyHomography(M, x, y - e);
+    if (!px0 || !px1 || !py0 || !py1) return 1;
+    const j00 = (px0.x - px1.x) / (2 * e), j10 = (px0.y - px1.y) / (2 * e);
+    const j01 = (py0.x - py1.x) / (2 * e), j11 = (py0.y - py1.y) / (2 * e);
+    return Math.abs(j00 * j11 - j01 * j10);
+  };
+
+  const d0 = jac(W / 2, H / 2);
+  let k = d0 > 1e-6 ? 1 / Math.sqrt(d0) : 1;
+  k = Math.max(0.25, Math.min(4, k));
+
+  const stepX = Math.max(2, size + gapX) * k;
+  const stepY = Math.max(2, size + gapY) * k;
+  const nx = Math.max(1, Math.floor(W / stepX));
+  const ny = Math.max(1, Math.floor(H / stepY));
+
+  return {
+    W, H, M, nx, ny, stepX, stepY, k,
+    offX: (W - (nx - 1) * stepX) / 2,
+    offY: (H - (ny - 1) * stepY) / 2,
+    r: (size / 2) * k
+  };
+}
+
+/* =========================================================
+   阵列形状的「真·投影」绘制
+   ---------------------------------------------------------
+   仿射（translate+transform）只能把方形变成平行四边形，
+   而平面上的方形在透视下应该是梯形——大尺寸时肉眼可见。
+   这里把 buildPath 生成的路径录成折线，再逐点过单应矩阵投影，
+   方形 / 五边形 / 星形都得到正确的透视收敛；圆也变成真正的圆锥曲线。
+   ========================================================= */
+
+/* 用假的 ctx 录下 buildPath 的路径，返回折线子路径 */
+function arrayRecordPath(type, r) {
+  const subs = [];
+  let cur = null;
+  let lastClosed = null;
+
+  const startSub = (x, y) => { cur = { pts: [[x, y]], closed: false }; subs.push(cur); };
+  const addPt = (x, y) => { if (!cur) startSub(x, y); else cur.pts.push([x, y]); };
+
+  const fake = {
+    beginPath() { subs.length = 0; cur = null; },
+    moveTo(x, y) { startSub(x, y); },
+    lineTo(x, y) { addPt(x, y); },
+    closePath() { if (cur) cur.closed = true; },
+    rect(x, y, w, h) {
+      startSub(x, y); addPt(x + w, y); addPt(x + w, y + h); addPt(x, y + h); addPt(x, y);
+      cur.closed = true;
+    },
+    arc(cx, cy, ar, a0, a1, ccw) {
+      let d = a1 - a0;
+      if (Math.abs(d) >= TAU - 1e-6) {
+        d = d < 0 ? -TAU : TAU;            /* 整圆：不能被归一化成 0 */
+      } else if (ccw) { while (d > 0) d -= TAU; while (d <= -TAU) d += TAU; }
+      else           { while (d < 0) d += TAU; while (d >= TAU) d -= TAU; }
+      const seg = Math.max(8, Math.min(64, Math.ceil(Math.abs(d) * ar / 2.5)));
+      for (let i = 0; i <= seg; i++) {
+        const a = a0 + d * (i / seg);
+        addPt(cx + Math.cos(a) * ar, cy + Math.sin(a) * ar);
+      }
+    },
+    ellipse(cx, cy, rx, ry, rot, a0, a1) {
+      let d = a1 - a0;
+      if (Math.abs(d) >= TAU - 1e-6) d = d < 0 ? -TAU : TAU;
+      else { while (d < 0) d += TAU; while (d >= TAU) d -= TAU; }
+      const seg = Math.max(8, Math.min(64, Math.ceil(Math.abs(d) * Math.max(rx, ry) / 2.5)));
+      const co = Math.cos(rot), si = Math.sin(rot);
+      for (let i = 0; i <= seg; i++) {
+        const a = a0 + d * (i / seg);
+        const px = Math.cos(a) * rx, py = Math.sin(a) * ry;
+        addPt(cx + px * co - py * si, cy + px * si + py * co);
+      }
+    },
+    quadraticCurveTo(x1, y1, x2, y2) {
+      const p0 = cur ? cur.pts[cur.pts.length - 1] : [0, 0];
+      const seg = 8;
+      for (let i = 1; i <= seg; i++) {
+        const t = i / seg, u = 1 - t;
+        addPt(u * u * p0[0] + 2 * u * t * x1 + t * t * x2,
+              u * u * p0[1] + 2 * u * t * y1 + t * t * y2);
+      }
+    },
+    bezierCurveTo(x1, y1, x2, y2, x3, y3) {
+      const p0 = cur ? cur.pts[cur.pts.length - 1] : [0, 0];
+      const seg = 12;
+      for (let i = 1; i <= seg; i++) {
+        const t = i / seg, u = 1 - t;
+        const a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t;
+        addPt(a * p0[0] + b * x1 + c * x2 + d * x3,
+              a * p0[1] + b * y1 + c * y2 + d * y3);
+      }
+    }
+  };
+
+  const oldVar = _currentSizeVar;
+  _currentSizeVar = 0;          // 阵列不做大小随机，保持间距整齐
+  buildPath(fake, type, r);
+  _currentSizeVar = oldVar;
+  return subs;
+}
+
+/* 把局部折线逐点投影到画布上并填充/描边 */
+function arrayDrawProjected(g, M, cx, cy, r, type, color, alpha, lw, useFill, blend, opt) {
+  const subs = arrayRecordPath(type, r);
+  let any = false;
+
+  /* opt：{ rot, roundness, blur }
+     —— 角度 / 圆度在「局部坐标」里先变换，再逐点投影，
+        这样它在透视下依然是贴平面的变形，而不是简单剪切 */
+  const rd = opt ? Math.max(0.05, Math.min(1, opt.roundness == null ? 1 : opt.roundness)) : 1;
+  const rot = opt ? (opt.rot || 0) : 0;
+  const hasXf = !!opt && (Math.abs(rot) > 1e-6 || rd < 0.999);
+  const co = Math.cos(rot), si = Math.sin(rot);
+
+  g.save();
+  g.globalCompositeOperation = blend || 'source-over';
+  g.globalAlpha = alpha == null ? 1 : alpha;
+  g.fillStyle = color;
+  g.strokeStyle = color;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.lineWidth = Math.max(0.3, lw);
+  /* 硬度：整块形状带 blur 填充，边缘自然虚化（与散布正常绘制同公式） */
+  if (opt && opt.blur > 0.2) g.filter = `blur(${opt.blur.toFixed(2)}px)`;
+  g.beginPath();
+
+  for (const sub of subs) {
+    let started = false;
+    for (let i = 0; i < sub.pts.length; i++) {
+      let lx = sub.pts[i][0], ly = sub.pts[i][1];
+      if (hasXf) {
+        ly *= rd;
+        const tx = lx * co - ly * si;
+        const ty = lx * si + ly * co;
+        lx = tx; ly = ty;
+      }
+      const q = applyHomography(M, cx + lx, cy + ly);
+      if (!q) continue;
+      if (!started) { g.moveTo(q.x, q.y); started = true; }
+      else g.lineTo(q.x, q.y);
+    }
+    if (started) {
+      if (sub.closed) g.closePath();
+      any = true;
+    }
+  }
+
+  if (any) {
+    if (useFill) g.fill();
+    else         g.stroke();
+  }
+  g.filter = 'none';
+  g.restore();
+  return any;
+}
+
+/* 放置阵列：每个落点画「形状下拉」里的一个形状
+   —— 大小 / 角度 / 圆度 / 硬度 / 浓度 都按放置面板的滑杆，
+      各自的「范围模式」逐点随机；噪波 → 斑秃；线性 / 反向 → 整体淡出 */
+function arrayShapeDabAt(g, M, x, y, k) {
+  const type = cfg.shape === 'random' ? pick(SHAPE_KEYS) : cfg.shape;
+
+  /* 大小（含范围模式 / 抖动） */
+  let base;
+  if (cfg.pSizeRangeMode) {
+    const lo = Math.min(cfg.pSizeMin, cfg.pSizeMax);
+    const hi = Math.max(cfg.pSizeMin, cfg.pSizeMax);
+    base = lo + Math.random() * (hi - lo);
+  } else {
+    base = cfg.pSize * rnd(1 - cfg.pSizeVar, 1 + cfg.pSizeVar);
+  }
+  base = Math.max(1.5, base);
+  const r = (base / 2) * k;
+
+  /* 角度（含范围模式，范围模式带左右随机） */
+  let deg;
+  if (cfg.pAngleRangeMode) {
+    const lo = Math.min(cfg.pAngleMin, cfg.pAngleMax);
+    const hi = Math.max(cfg.pAngleMin, cfg.pAngleMax);
+    deg = lo + Math.random() * (hi - lo);
+    if (Math.random() < 0.5) deg = -deg;
+  } else {
+    deg = cfg.pAngle;
+  }
+  const rot = deg * Math.PI / 180;
+
+  /* 圆度（含范围模式） */
+  let roundPct;
+  if (cfg.pRoundRangeMode) {
+    const lo = Math.min(cfg.pRoundMin, cfg.pRoundMax);
+    const hi = Math.max(cfg.pRoundMin, cfg.pRoundMax);
+    roundPct = lo + Math.random() * (hi - lo);
+  } else {
+    roundPct = cfg.pRound;
+  }
+  const roundness = Math.max(0.05, Math.min(1, roundPct / 100));
+
+  /* 硬度：整块形状 blur，公式与 stampShape 一致 */
+  const hard = Math.max(0, Math.min(1, cfg.pHardness));
+  const blur = hard < 0.999 ? (1 - hard) * (base / 2) * 0.5 * dpr : 0;
+
+  const dec = makeShapeDecision(type, null);
+
+  if (type === 'custom') {
+    const cs = pickWeightedCustomShape();
+    if (!cs) return false;
+    const e = 0.6;
+    const p   = applyHomography(M, x, y);
+    const px0 = applyHomography(M, x + e, y), px1 = applyHomography(M, x - e, y);
+    const py0 = applyHomography(M, x, y + e), py1 = applyHomography(M, x, y - e);
+    if (!p || !px0 || !px1 || !py0 || !py1) return false;
+    const j00 = (px0.x - px1.x) / (2 * e), j10 = (px0.y - px1.y) / (2 * e);
+    const j01 = (py0.x - py1.x) / (2 * e), j11 = (py0.y - py1.y) / (2 * e);
+
+    const maxDim = Math.max(cs.w, cs.h) || 1;
+    const sc = (r * 2) / maxDim;
+    g.save();
+    g.translate(p.x, p.y);
+    g.transform(j00, j10, j01, j11, 0, 0);
+    g.rotate(rot);
+    g.scale(1, roundness);
+    g.globalCompositeOperation = cfg.blend;
+    g.globalAlpha = dec.alpha;
+    if (blur > 0.2) g.filter = `blur(${blur.toFixed(2)}px)`;
+    g.drawImage(cs.canvas, -cs.w * sc / 2, -cs.h * sc / 2, cs.w * sc, cs.h * sc);
+    g.filter = 'none';
+    g.restore();
+    return true;
+  }
+
+  /* 软边：预渲染 stamp 再贴图（主画布上 filter 会整块分配图层，
+     密集填充时慢到不可用）；硬边仍走逐点投影，透视最准 */
+  if (blur > 0.2) {
+    const e = 0.6;
+    const p   = applyHomography(M, x, y);
+    const px0 = applyHomography(M, x + e, y), px1 = applyHomography(M, x - e, y);
+    const py0 = applyHomography(M, x, y + e), py1 = applyHomography(M, x, y - e);
+    if (!p || !px0 || !px1 || !py0 || !py1) return false;
+    const j00 = (px0.x - px1.x) / (2 * e), j10 = (px0.y - px1.y) / (2 * e);
+    const j01 = (py0.x - py1.x) / (2 * e), j11 = (py0.y - py1.y) / (2 * e);
+    const det = j00 * j11 - j01 * j10;
+    const js = Math.sqrt(Math.abs(det));
+    if (!(js > 1e-4 && Math.abs(det) < 1600)) return false;
+
+    const st = getShapeSoftStamp(type, r * js, blur, dec.color, dec.lw * k * js, dec.useFill);
+    const inv = 1 / js;
+    g.save();
+    g.translate(p.x, p.y);
+    /* 归一化：stamp 已按屏幕像素渲染，这里只保留旋转 / 轻微剪切 */
+    g.transform(j00 * inv, j10 * inv, j01 * inv, j11 * inv, 0, 0);
+    g.scale(1, roundness);
+    g.rotate(rot);
+    g.globalCompositeOperation = cfg.blend;
+    g.globalAlpha = dec.alpha;
+    g.drawImage(st.canvas, -st.half, -st.half);
+    g.restore();
+    return true;
+  }
+
+  return arrayDrawProjected(
+    g, M, x, y, r, type,
+    dec.color, dec.alpha, dec.lw * k, dec.useFill, cfg.blend,
+    { rot, roundness, blur }
+  );
+}
+
+/* =========================================================
+   画笔阵列：每个落点 = 当前画笔的一个笔尖（dab）
+   ---------------------------------------------------------
+   · 大小 / 角度 / 圆度：走画笔滑杆，范围模式逐点随机
+   · 硬度：复用同一套软边笔尖（最低硬度是喷枪式柔边）
+   · 浓度：按落点间距做覆盖校正，重叠会自动减淡
+   · 线性 / 反向：整体沿区域主轴做一次淡出
+   · 噪波：不是位移，而是按噪波场成片「漏画」→ 斑秃
+   · 压感不参与（阵列没有笔压），噪波压感也不参与
+   ========================================================= */
+let arrayFillSeed = 0;
+
+function arrayNoiseField(u, v, type) {
+  switch (type) {
+    case 'perlin':     return perlin2D(u, v);
+    case 'simplex':    return simplex2D(u, v);
+    case 'cellular':   return cellular2D(u, v);
+    case 'fbm':        return fbm2D(u, v);
+    case 'turbulence': return turbulence2D(u, v);
+    case 'warp':       return warp2D(u, v);
+    case 'white':      return white2D(u, v);
+    default:           return noise2D(u, v);
+  }
+}
+
+/* 噪波的取值来源：散布用自己的一套（只有 fill 里能调），画笔 / 套索用画笔的 */
+let arrayNoisePlace = false;
+function arrayNoiseAmount() {
+  return arrayNoisePlace ? (cfg.placeNoiseAmount || 0) : (cfg.paintNoiseAmount || 0);
+}
+function arrayNoiseKind() {
+  return (arrayNoisePlace ? cfg.placeNoiseType : cfg.paintNoiseType) || 'value';
+}
+
+/* 噪波场取值（平滑：多点平均 → 斑块边缘不碎） */
+function arrayNoiseValue(x, y) {
+  const type = arrayNoiseKind();
+  const sc = Math.max(0.004, (cfg.paintNoiseScale || 0.15) * 0.15);
+  /* cfg.bSmooth 存的是 0~1（滑杆 0~90% ÷100），这里统一成 0~1 */
+  let smv = cfg.bSmooth || 0;
+  if (smv > 1) smv = smv / 90;
+  const smooth = Math.max(0, Math.min(1, smv));
+  const R = smooth * 22;
+  const N = R > 0.5 ? 5 : 1;
+  let sum = 0;
+  for (let i = 0; i < N; i++) {
+    const a = arrayFillSeed + i * 1.2566;
+    const px = (N === 1) ? x : x + Math.cos(a) * R;
+    const py = (N === 1) ? y : y + Math.sin(a) * R;
+    sum += arrayNoiseField((px + arrayFillSeed * 17) * sc,
+                           (py - arrayFillSeed * 29) * sc, type);
+  }
+  return sum / N;
+}
+
+/* 每种噪波的数值分布不同，不能写死阈值：
+   按区域范围采样一遍取分位数，保证「噪波 60」约等于漏画 60% 的落点 */
+let arrayNoiseTh = -1;
+function arrayNoiseInit(poly) {
+  const amt = arrayNoiseAmount();
+  arrayNoiseTh = -1;
+  if (!(amt > 0) || !poly || poly.length < 3) return;
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const p of poly) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const N = 320;
+  const vals = new Array(N);
+  for (let i = 0; i < N; i++) {
+    /* 低差异序列，避免取样聚成一团 */
+    const rx = ((i * 0.7548776662) % 1);
+    const ry = ((i * 0.5698402910) % 1);
+    vals[i] = arrayNoiseValue(minX + rx * (maxX - minX),
+                              minY + ry * (maxY - minY));
+  }
+  vals.sort((a, b) => a - b);
+  const q = Math.max(0, Math.min(0.95, (amt / 100) * 0.9));
+  arrayNoiseTh = vals[Math.floor(q * (N - 1))];
+}
+
+/* 该落点是否被噪波「吃掉」（成片的斑秃） */
+function arrayNoiseSkip(x, y) {
+  if (!(arrayNoiseAmount() > 0) || arrayNoiseTh < 0) return false;
+  return arrayNoiseValue(x, y) < arrayNoiseTh;
+}
+
+/* 在 (x,y) 处画一个笔尖；k 是「局部像素 → 画面像素」的尺寸换算。
+   opt 可覆盖：rollW / rollA / rollR（随机取值函数）、hardness、useCustom
+   —— 套索阵列传自己的硬度与笔宽，画笔阵列用默认（见 arrayFillOpts） */
+function arrayBrushDabAt(g, M, x, y, k, alpha, color, opt) {
+  opt = opt || {};
+  const e = 0.6;
+  const p   = applyHomography(M, x, y);
+  if (!p) return false;
+  const px0 = applyHomography(M, x + e, y), px1 = applyHomography(M, x - e, y);
+  const py0 = applyHomography(M, x, y + e), py1 = applyHomography(M, x, y - e);
+  if (!px0 || !px1 || !py0 || !py1) return false;
+
+  const j00 = (px0.x - px1.x) / (2 * e), j10 = (px0.y - px1.y) / (2 * e);
+  const j01 = (py0.x - py1.x) / (2 * e), j11 = (py0.y - py1.y) / (2 * e);
+  const det = j00 * j11 - j01 * j10;
+  if (!(Math.abs(det) > 1e-6 && Math.abs(det) < 1600)) return false;
+
+  const rollW = opt.rollW || rollBWidthLine;
+  const rollA = opt.rollA || rollBAngleLine;
+  const rollR = opt.rollR || rollBRoundLine;
+  const hard  = Math.max(0, Math.min(1,
+    opt.hardness == null ? cfg.hardnessLine : opt.hardness));
+  const useCustom = opt.useCustom == null ? hasCustomBrush() : !!opt.useCustom;
+
+  const bw = Math.max(0.6, rollW());
+  const r  = Math.max(0.25, (bw / 2) * k);
+  const rot  = rollA() * Math.PI / 180;
+  const roundness = Math.max(0.05, Math.min(1, rollR() / 100));
+
+  g.save();
+  g.translate(p.x, p.y);
+  g.transform(j00, j10, j01, j11, 0, 0);
+  g.rotate(rot);
+  g.scale(1, roundness);
+  g.globalAlpha = Math.max(0.004, Math.min(1, alpha));
+  g.globalCompositeOperation = 'source-over';
+
+  if (useCustom) {
+    /* 自定义笔头是位图：只能走仿射；硬度用 blur 近似 */
+    if (hard < 0.999) {
+      g.filter = `blur(${Math.max(0.5, r * 2 * (1 - hard) * 0.45)}px)`;
+    }
+    drawBrushDab(g, 0, 0, r, color);
+    g.filter = 'none';
+  } else if (hard < 0.999) {
+    const st = getSoftBrushStamp(r, hard, color);
+    g.drawImage(st.canvas, -st.sizeCss / 2, -st.sizeCss / 2, st.sizeCss, st.sizeCss);
+  } else {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+  return true;
+}
+
+/* 「线性 / 反向」：沿区域主轴把整块阵列淡出
+   绘画用 paintLinearLine / linearReverse，放置用自己的两个开关 */
+function applyArrayLinearFade(buf, pts, on, reverse) {
+  if (!on) return;
+  if (!pts || pts.length < 2) return;
+
+  const a = pts[0];
+  let far = null, best = -1;
+  for (const q of pts) {
+    const d = (q.x - a.x) * (q.x - a.x) + (q.y - a.y) * (q.y - a.y);
+    if (d > best) { best = d; far = q; }
+  }
+  if (!far || best < 9) return;
+
+  const ctx = buf.getContext('2d');
+  ctx.save();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = 1;
+  const grad = ctx.createLinearGradient(a.x, a.y, far.x, far.y);
+  const startA = reverse ? 0 : 1;
+  const endA   = reverse ? 1 : 0;
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16;
+    grad.addColorStop(t, 'rgba(255,255,255,' + (startA + (endA - startA) * t) + ')');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, buf.width / dpr, buf.height / dpr);
+  ctx.restore();
+}
+
+function arrayPaintColor() {
+  const h = ((baseHsl.h % 360) + 360) % 360;
+  return `hsl(${h.toFixed(1)} ${baseHsl.s.toFixed(1)}% ${baseHsl.l.toFixed(1)}%)`;
+}
+
+/* 旧路径（渐变线 / 圆形等）：把笔头（自定义画笔或圆）按落点的
+   局部仿射贴上去 —— 与画笔 dab 同一套做法，形状不再是死圆 */
+function arrayDabAt(g, M, x, y, r, cs, color) {
+  const e = 0.6;
+  const p   = applyHomography(M, x, y);
+  if (!p) return false;
+  const px0 = applyHomography(M, x + e, y), px1 = applyHomography(M, x - e, y);
+  const py0 = applyHomography(M, x, y + e), py1 = applyHomography(M, x, y - e);
+  if (!px0 || !px1 || !py0 || !py1) return false;
+  const j00 = (px0.x - px1.x) / (2 * e), j10 = (px0.y - px1.y) / (2 * e);
+  const j01 = (py0.x - py1.x) / (2 * e), j11 = (py0.y - py1.y) / (2 * e);
+  if (!(Math.abs(j00 * j11 - j01 * j10) > 1e-6)) return false;
+
+  g.save();
+  g.translate(p.x, p.y);
+  g.transform(j00, j10, j01, j11, 0, 0);
+  if (cs && cs.canvas) {
+    drawBrushDab(g, 0, 0, r, color);
+  } else {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(0, 0, r, 0, TAU);
+    g.fill();
+  }
+  g.restore();
+  return true;
+}
+
+/* =========================================================
+   软边形状的时间戳（stamp）
+   ── 直接在主画布上 ctx.filter = blur() 会让整块大画布分配
+      一个滤镜图层，密集填充时每个落点要几十毫秒（实测 1700
+      个落点 110 秒）。改成把「模糊后的形状」预渲染到一张小
+      画布，之后只做 drawImage —— 视觉一致，速度快两个数量级。
+   ========================================================= */
+let _shapeStamps = new Map();
+function getShapeSoftStamp(type, rPx, blurPx, color, lwPx, useFill) {
+  const rq = Math.max(0.5, Math.round(rPx * 2) / 2);
+  const bq = Math.max(0, Math.round(blurPx * 4) / 4);
+  const lq = Math.max(0.3, Math.round(lwPx * 10) / 10);
+  /* 随机形状（星形 / 多边形的顶点数是随机的）按 6 个变体缓存，
+     否则整片阵列会变成同一个模子刻出来的 */
+  const v = (Math.random() * 6) | 0;
+  const key = type + '|' + rq + '|' + bq + '|' + color + '|' + lq + '|' + (useFill ? 1 : 0) + '|' + v;
+  const hit = _shapeStamps.get(key);
+  if (hit) return hit;
+
+  const pad = Math.ceil(bq * 3 + 2);
+  const half = rq + pad;
+  const size = Math.max(4, Math.ceil(half * 2));
+  const cv = document.createElement('canvas');
+  cv.width = size; cv.height = size;
+  const g = cv.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, size, size);
+  g.fillStyle = color;
+  g.strokeStyle = color;
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.lineWidth = lq;
+  if (bq > 0.05) g.filter = 'blur(' + bq.toFixed(2) + 'px)';
+  g.translate(half, half);
+  buildPath(g, type, rq);
+  if (useFill) g.fill(); else g.stroke();
+  g.filter = 'none';
+
+  const st = { canvas: cv, half };
+  if (_shapeStamps.size > 48) _shapeStamps.clear();
+  _shapeStamps.set(key, st);
+  return st;
+}
+
+/* 在区域内按网格铺满当前形状 */
+function fillArrayInRegion(poly) {
+  if (!poly || poly.length < 3) return;
+
+  const size = Math.max(2, arraySize());
+  const stepX = Math.max(2, size + arrayCfg.gapX);
+  const stepY = Math.max(2, size + arrayCfg.gapY);
+  const r = size / 2;
+
+  const kind = arraySourceKind();
+  const isScatter = (kind === 'scatter' || kind === 'drag');
+  const isLasso   = (kind === 'lasso');
+  const isBrush   = (kind === 'brush');
+  /* 画笔 / 套索都落「笔尖 dab」；散布落「形状」；其它（渐变线）走旧路径 */
+  const isDab     = isBrush || isLasso;
+  const cs = (!isScatter && !isDab && kind !== 'circle' && hasCustomBrush())
+    ? getCustomBrushShape() : null;
+  const color = arrayPaintColor();
+
+  arrayFillSeed = Math.random() * 997;
+  arrayNoisePlace = isScatter;          /* 散布读自己的噪波，画笔 / 套索读画笔的 */
+  arrayNoiseInit(poly);
+
+  /* dab 的取值来源：画笔用画笔设置，套索用套索自己的硬度 / 浓度 / 笔宽 */
+  const dabOpt = isLasso
+    ? { hardness: cfg.hardnessLasso, rollW: () => cfg.bWidth, useCustom: hasCustomBrush() }
+    : null;
+
+  /* 浓度：间距越密 → 单点越淡，重叠后回到滑杆值 */
+  const alphaSlider = isLasso
+    ? (cfg.bAlphaLasso == null ? 1 : cfg.bAlphaLasso)
+    : (cfg.bAlphaLine == null ? 1 : cfg.bAlphaLine);
+  const aBase = Math.max(0.02, Math.min(1, alphaSlider));
+  const cov = Math.max(1, (size / stepX + size / stepY) / 2);
+  const dabA = 1 - Math.pow(1 - aBase, 1 / cov);
+
+  /* 线性 / 反向：绘画与放置各用自己的一套开关 */
+  const placeLinOn = (kind === 'drag') ? cfg.placeLinearDrag : cfg.placeLinearScatter;
+  const linOn  = isScatter ? !!(placeLinOn || cfg.placeLinearReverse)
+                           : !!(cfg.paintLinearLine || cfg.linearReverse);
+  const linRev = isScatter ? !!cfg.placeLinearReverse : !!cfg.linearReverse;
+
+  /* 先画到 strokeBuf，再走和画笔提交相同的「选区 / 锁定像素」裁剪链 */
+  clearStrokeBuf();
+  sctx.save();
+  sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sctx.globalCompositeOperation = 'source-over';
+  sctx.globalAlpha = 1;
+  sctx.lineCap = 'round';
+  sctx.lineJoin = 'round';
+  sctx.fillStyle = color;
+  sctx.strokeStyle = color;
+
+  let count = 0;
+  const MAX = 24000;
+
+  /* ★ 先找四个角，把整块网格按四边形做投影（透视）；找不到四角才退回平面铺满 */
+  const quad  = arrayFindQuad(poly);
+  const frame = quad ? arrayQuadFrame(quad) : null;
+
+  if (frame) {
+    const g = arrayLayout(frame, size, arrayCfg.gapX, arrayCfg.gapY);
+    const { M, nx, ny, stepX: sx, stepY: sy, offX, offY, r: rr, k } = g;
+
+    /* 网格在「正面矩形」里排布，再逐点投到四边形上。 */
+    for (let j = 0; j < ny && count < MAX; j++) {
+      for (let i = 0; i < nx && count < MAX; i++) {
+        const lx = offX + i * sx;
+        const ly = offY + j * sy;
+
+        if (isDab) {
+          if (arrayNoiseSkip(lx, ly)) continue;
+          if (arrayBrushDabAt(sctx, M, lx, ly, k, dabA, color, dabOpt)) count++;
+        } else if (isScatter) {
+          if (arrayNoiseSkip(lx, ly)) continue;
+          if (arrayShapeDabAt(sctx, M, lx, ly, k)) count++;
+        } else if (arrayDabAt(sctx, M, lx, ly, rr, cs, color, false)) {
+          count++;
+        }
+      }
+    }
+  } else {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const p of poly) {
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const unit = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    for (let y = minY + r; y <= maxY - r + 0.001; y += stepY) {
+      for (let x = minX + r; x <= maxX - r + 0.001; x += stepX) {
+        if (!arrayPointInPoly(x, y, poly)) continue;
+
+        if (isDab) {
+          if (arrayNoiseSkip(x, y)) continue;
+          if (arrayBrushDabAt(sctx, unit, x, y, 1, dabA, color, dabOpt)) count++;
+        } else if (isScatter) {
+          /* 没有四角（退化区域）时用单位矩阵，等价于平面直画 */
+          if (arrayNoiseSkip(x, y)) continue;
+          if (arrayShapeDabAt(sctx, unit, x, y, 1)) count++;
+        } else if (cs) {
+          drawBrushDab(sctx, x, y, r, color);
+          count++;
+        } else {
+          sctx.beginPath();
+          sctx.arc(x, y, r, 0, TAU);
+          sctx.fill();
+          count++;
+        }
+      }
+    }
+  }
+  sctx.restore();
+
+  /* 线性 / 反向：沿区域主轴淡出（绘画用画笔开关，散布用放置开关） */
+  if (isDab || isScatter) applyArrayLinearFade(strokeBuf, poly, linOn, linRev);
+
+  /* 选区裁剪（与画笔一致；反选由 mask 本身体现） */
+  const activeMask = getActiveMaskCvs();
+  if (activeMask) {
+    sctx.save();
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.filter = 'none';
+    sctx.globalCompositeOperation = 'destination-in';
+    sctx.globalAlpha = 1;
+    sctx.drawImage(activeMask, 0, 0);
+    sctx.restore();
+  }
+  clipStrokeBufByLockMask();
+
+  bctx.save();
+  bctx.setTransform(1, 0, 0, 1, 0, 0);
+  bctx.globalCompositeOperation = 'source-over';
+  bctx.globalAlpha = 1;
+  bctx.drawImage(strokeBuf, 0, 0);
+  bctx.restore();
+
+  clearStrokeBuf();
+  invalidateLayerCache();
+}
+
 cvs.addEventListener('pointerdown', e => {
   /* 拾色器打开时，点击画布先关闭它；本次点击继续作为正常绘制输入 */
   if (qpActive) qpClose();
+
+  /* ★ F 阵列模式：左键圈区域（其余键位不参与绘制；空格平移/缩放照常）
+     —— 按住 X 时让给下面的「调笔刷大小」，不圈区域 */
+  if (arrayMode && !selecting && !sizeHeld) {
+    if (spaceMode === 'pan' || spaceMode === 'zoom') return;
+    if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (!canEditActiveLayer()) return;
+    e.preventDefault();
+    arrayActive = true;
+    arrayPointerId = e.pointerId;
+    arrayPts = [{ x: evtX(e), y: evtY(e) }];
+    try { cvs.setPointerCapture(e.pointerId); } catch (err) {}
+    renderView();
+    return;
+  }
 
   /* ---- X 键 + 左键：调笔刷大小（优先处理）---- */
   if (sizeHeld && e.button === 0 && spaceMode !== 'zoom' &&
@@ -17537,8 +19225,9 @@ cvs.addEventListener('pointerdown', e => {
       !!(e.ctrlKey || e.metaKey) &&
       hit.type === 'scale' && hit.corner.length === 2;
     if (!isPerspectiveAction) {
-      tfPerspectiveH  = null;
-      tfPerspectiveOq = null;
+      tfPerspectiveH   = null;
+      tfPerspectiveOq  = null;
+      tfPerspectiveSrc = null;
     }
 
     tfDrag = {
@@ -17550,6 +19239,13 @@ cvs.addEventListener('pointerdown', e => {
       startX: hx,
       startY: hy,
       origVertices: tfVertices.map(row => row.map(p => ({ x: p.x, y: p.y }))),
+      /* ★ 透视会话的「起点状态」：整次拖动期间保持不变。
+         ── 不能在每次 pointermove 里读全局 tfPerspectiveH：
+            那样本次拖动已经累积进去的位移会被重复叠加（拖一次 = 变形三倍）。 */
+      perspBefore: tfPerspectiveH,
+      perspSrc: tfPerspectiveSrc
+        ? tfPerspectiveSrc.map(row => row.map(p => ({ x: p.x, y: p.y })))
+        : null,
       origHandle: (hit.type === 'scale') ? { x: hit.x, y: hit.y } : null,
       origBB: (hit.type === 'scale') ? tfGetBBox() : null,
       center: c,
@@ -17771,7 +19467,7 @@ cvs.addEventListener('pointerdown', e => {
     /* ★ 线性渐变：起点=下笔位置，终点随指针移动更新；路径点从起点开始 */
     strokeEndX = x;
     strokeEndY = y;
-    placePts = [{ x, y }];
+    placePts = [{ x, y, p: pressure }];
 
     if (strokeBlend === 'destination-out' && cfg.ctrlMode === 'drag') {
       strokeBaseSnapshot = document.createElement('canvas');
@@ -17788,6 +19484,16 @@ cvs.addEventListener('pointerdown', e => {
       pendingFirstX = x;
       pendingFirstY = y;
       pendingFirstPressure = pressure;
+
+      /* ★ 强制直线：先存一份绘制前快照，抬笔时恢复后沿折线重排 */
+      placeBaseSnapshot = null;
+      if (cfg.scatterStraightAngle > 0) {
+        placeBaseSnapshot = document.createElement('canvas');
+        placeBaseSnapshot.width  = baseCvs.width;
+        placeBaseSnapshot.height = baseCvs.height;
+        placeBaseSnapshot.getContext('2d').drawImage(baseCvs, 0, 0);
+      }
+
       /* ★ 透视尺：以起点为锚点，散布沿最近的透视轴吸附 */
       rulerLineReady = false;
       rulerSnapAxis = -1;
@@ -17807,6 +19513,19 @@ cvs.addEventListener('pointerdown', e => {
 cvs.addEventListener('pointermove', e => {
   lastPointerPos.x = evtX(e);
   lastPointerPos.y = evtY(e);
+
+  /* ★ F 阵列模式：收集区域轮廓点 */
+  if (arrayActive && e.pointerId === arrayPointerId) {
+    e.preventDefault();
+    const ax = evtX(e), ay = evtY(e);
+    const last = arrayPts[arrayPts.length - 1];
+    if (!last || Math.hypot(ax - last.x, ay - last.y) > 2) {
+      arrayPts.push({ x: ax, y: ay });
+      if (arrayPts.length > 4000) arrayPts.shift();
+    }
+    renderViewCached();
+    return;
+  }
 
   /* 速度更新已移到「真正绘制」分支，
      避免 hover / 平移 / 缩放 / 套索 / 变换污染压感值 */
@@ -17907,6 +19626,7 @@ cvs.addEventListener('pointermove', e => {
       }
     }
     showSizeBadge(e.clientX, e.clientY, newVal);
+    if (arrayMode) arrayPanelSync();                    /* 面板里的「大小」实时跟随 */
     updateLqCursor(e.clientX, e.clientY, e);            /* ★ Shift 涂抹光标跟随 */
     updateBrushCursor(e.clientX, e.clientY, e);
     return;
@@ -18074,7 +19794,7 @@ cvs.addEventListener('pointermove', e => {
       if (placePts.length === 0 ||
           Math.hypot(x - placePts[placePts.length - 1].x,
                      y - placePts[placePts.length - 1].y) > 5) {
-        placePts.push({ x, y });
+        placePts.push({ x, y, p: pressure });
       }
 
       /* ★ 透视尺：散布的落点吸附到离起点最近的那条透视轴上 */
@@ -18143,6 +19863,21 @@ cvs.addEventListener('pointerenter', e => {
 });
 
 function endStroke(e) {
+  /* ★ F 阵列：抬笔 → 记快照并按当前形状铺满区域 */
+  if (arrayActive && (!e || e.pointerId === arrayPointerId)) {
+    arrayActive = false;
+    arrayPointerId = null;
+    const pts = arrayPts.slice();
+    arrayPts = [];
+    if (pts.length >= 3) {
+      lastSnap = 0;   // 绕过 350ms 节流，保证这次阵列能单独撤销
+      takeSnapshot();
+      fillArrayInRegion(pts);
+    }
+    renderView();
+    return;
+  }
+
   if (isSHeld()) {
     lastSKeydownTime = performance.now();
   }
@@ -18316,18 +20051,34 @@ function endStroke(e) {
       stampShape(pendingFirstX, pendingFirstY, pendingFirstPressure);
       pendingFirstStamp = false;
     }
+    /* ★ 散布「强制直线」：恢复画布并沿折线重排，再提交 */
+    if (strokeActive && cfg.ctrlMode === 'scatter' && cfg.scatterStraightAngle > 0) {
+      applyScatterStraightToStroke();
+    }
     if (strokeActive) commitStroke();
     dragShape = null;
     placePts = [];   // ★ 清空路径点
+    placeBaseSnapshot = null;
   } else {
     /* 首帧延迟：若没 move 过（单击），补上那一个 dab */
     if (pendingFirstDab && strokePaintMode === 'line' && strokeActive) {
       paintDab(pendingFirstDabX, pendingFirstDabY, pendingFirstDabPressure);
       pendingFirstDab = false;
     }
+    /* ★ 套索「强制直线」：抬笔时先把轮廓规整成折线，再提交 */
+    if (strokeActive && strokeIsPaint && strokePaintMode === 'lasso'
+        && cfg.paintMode === 'lasso' && cfg.lassoStraightAngle > 0) {
+      applyLassoStraightToStroke();
+    }
+    /* ★ 画笔「强制直线」：抬笔时按折线重绘整条笔画 */
+    if (strokeActive && strokeIsPaint && strokePaintMode === 'line'
+        && cfg.paintMode === 'line' && cfg.brushStraightAngle > 0) {
+      applyBrushStraightToStroke();
+    }
     commitStroke();
   }
   strokeBaseSnapshot = null;
+  strokeRawPts = [];
 
   /* ★ 绘制结束：失效缓存，下次绘制重新构建 */
   invalidateLayerCache();
@@ -20093,7 +21844,7 @@ bindRange('bHardness', (v, o) => {
   o.textContent = v + '%';
 });
 
-/* ★ 噪波 UI 绑定 */
+/* ★ 噪波 UI 绑定（画笔 / 套索一套，散布一套，互不影响） */
 bindRange('bNoiseAmount', (v, o) => {
   cfg.paintNoiseAmount = v;
   const mode = cfg.colorModes[getActiveColorMode()];
@@ -20109,6 +21860,21 @@ if (noiseTypeEl) {
     const mode = cfg.colorModes[getActiveColorMode()];
     if (mode) mode.noiseType = noiseTypeEl.value;
     noiseTypeEl.blur();
+  });
+}
+
+/* ★ 散布（放置）的噪波：只有阵列填充里能改，平时整行置灰 */
+bindRange('pNoiseAmount', (v, o) => {
+  cfg.placeNoiseAmount = v;
+  o.textContent = v;
+});
+
+const pNoiseTypeEl = document.getElementById('pNoiseType');
+if (pNoiseTypeEl) {
+  pNoiseTypeEl.value = cfg.placeNoiseType || 'value';
+  pNoiseTypeEl.addEventListener('change', () => {
+    cfg.placeNoiseType = pNoiseTypeEl.value;
+    pNoiseTypeEl.blur();
   });
 }
 
@@ -20224,6 +21990,22 @@ if (bLinearReverseEl) {
     cfg.linearReverse = bLinearReverseEl.checked;
   });
 }
+
+/* ★ 「强制直线」单滑杆：0 = 关闭，>0 = 判定拐角的最小转角 */
+function bindStraightAngle(inputId, valId, key) {
+  const el = document.getElementById(inputId);
+  if (!el) return;
+  el.addEventListener('input', () => {
+    const v = parseInt(el.value, 10);
+    cfg[key] = Number.isFinite(v) ? Math.max(0, Math.min(60, v)) : 0;
+    const valEl = document.getElementById(valId);
+    if (valEl) valEl.textContent = cfg[key] > 0 ? cfg[key] + '°' : '关';
+  });
+}
+
+bindStraightAngle('bLassoAngle',   'bLassoAngleVal',   'lassoStraightAngle');
+bindStraightAngle('bBrushAngle',   'bBrushAngleVal',   'brushStraightAngle');
+bindStraightAngle('pScatterAngle', 'pScatterAngleVal', 'scatterStraightAngle');
 
 /* ★ 放置工具的线性开关：散布 / 拖拽独立存储，反向独立 */
 function syncPlaceLinearUI() {
@@ -20431,6 +22213,9 @@ const paintPanel = document.getElementById('paintPanel');
 const lqPanel    = document.getElementById('liquifyPanel');
 
 function applyTool(tool) {
+  /* ★ 切工具时退出阵列模式（F） */
+  if (arrayMode) exitArrayMode();
+
   /* 保存当前工具的模式 */
   const prevTool = cfg.tool;
   if (prevTool === 'paint' &&
@@ -20872,6 +22657,8 @@ window.addEventListener('keydown', e => {
       if (!tfActive && !altPressed && !ctrlPressed) {
         cvs.style.cursor = 'ew-resize';
       }
+      /* 阵列里按下 X 就要立刻看到圆形尺寸光标（不用等鼠标移动） */
+      if (arrayMode && cvs.matches(':hover')) updateBrushCursor(lastClientX, lastClientY, e);
     }
   }
 
@@ -21242,6 +23029,8 @@ window.addEventListener('keyup', e => {
     if (!sizeAdjustActive && !tfActive && !altPressed && !ctrlPressed) {
       cvs.style.cursor = '';
     }
+    /* 松开后收起圆形尺寸光标（阵列模式由 CSS 重新隐藏） */
+    if (arrayMode) updateBrushCursor(lastClientX, lastClientY, e);
     return;
   }
 
@@ -21370,6 +23159,7 @@ window.addEventListener('blur', () => {
     sizeHeld = false;
     sizeAdjustActive = false;
     sizeAdjustPointerId = null;
+    document.body.classList.remove('size-adjust');   /* 失焦时别把尺寸光标状态留住 */
   }
 
   hideSizeBadge();
