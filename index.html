@@ -64,10 +64,43 @@
   .hd .dot{width:9px;height:9px;border-radius:50%;background:linear-gradient(135deg,#6ee7ff,#a78bfa,#f472b6);box-shadow:0 0 10px rgba(110,231,255,.7);}
   #collapse{width:24px;height:24px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--txt);cursor:pointer;font-size:14px;line-height:1;font-family:inherit;}
   #collapse:hover{background:rgba(255,255,255,.12)}
-  .body{padding:10px 12px 12px;overflow-y:auto;overscroll-behavior:contain}
-  .body::-webkit-scrollbar{width:6px}
-  .body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
+  /* ★ 面板滚动：隐藏原生滚动条，统一用右侧抓手拖动 / 滚轮滚动 */
+  .body{padding:10px 22px 12px 12px;overflow-y:auto;overscroll-behavior:contain;
+        scrollbar-width:none;-ms-overflow-style:none}
+  .body::-webkit-scrollbar{width:0;height:0;display:none}
+
+  /* ★ 面板抓手：只贴在面板右边缘那条分割线上（内容超出时才出现）。
+     —— 面板内部的空白区不再能拖，避免「光标是抓手却按不动」 */
+  #uiGrip, #layersGrip{
+    position:absolute;right:0;width:9px;
+    display:none;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    border-radius:0;cursor:grab;z-index:4;
+    background:transparent;transition:background .15s;
+    touch-action:none;              /* 数位笔 / 触摸：别让浏览器把手势抢走 */
+  }
+  #uiGrip{top:44px;bottom:0}
+  #layersGrip{top:36px;bottom:0}
+  #uiGrip.show, #layersGrip.show{display:flex}
+  #uiGrip::before, #layersGrip::before{
+    content:'';position:absolute;right:0;top:4px;bottom:4px;width:2px;border-radius:2px;
+    background:rgba(255,255,255,.10);transition:background .15s;
+  }
+  #uiGrip:hover::before, #layersGrip:hover::before{background:rgba(110,231,255,.45)}
+  #uiGrip.grabbing::before, #layersGrip.grabbing::before{background:rgba(110,231,255,.75)}
+  #uiGrip span, #layersGrip span{
+    width:3px;height:13px;border-radius:2px;background:rgba(255,255,255,.22);transition:background .15s;
+    margin-right:1px;
+  }
+  #uiGrip:hover span, #layersGrip:hover span{background:rgba(255,255,255,.7)}
+  #uiGrip.grabbing span, #layersGrip.grabbing span{background:rgba(255,255,255,.85)}
+  .body.grabbing, .body.grabbing *{cursor:grabbing !important}
+  #layersPanel.grabbing, #layersPanel.grabbing *{cursor:grabbing !important}
   section + section{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  /* ★ 笔头类型（纯色 / 图案）：自定义画笔的子选项，放在该区块最上面 */
+  .brushModeBlock{margin:0 0 9px}
+  .brushModeBlock .modeHint{margin-top:6px}
+  /* ★ 颜色区块：与上方的自定义画笔 / 面板内容之间固定一条分割线 */
+  #colorSec{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
   .lbl{font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:8px;}
   .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
   .chips.two{grid-template-columns:repeat(2,1fr)}
@@ -77,6 +110,8 @@
   .row{display:flex;align-items:center;gap:8px;margin:7px 0}
   .row[hidden]{display:none !important}
   .row > span{flex:0 0 52px;color:var(--dim);font-size:11px}
+  /* 「启用自定义」比别的标签长，别让它折成两行 */
+  #customBrushSection .row > span{flex:0 0 auto;white-space:nowrap;margin-right:2px}
   .row > i{flex:0 0 36px;text-align:right;font-style:normal;color:#b9b9c9;font-size:10.5px;font-variant-numeric:tabular-nums;}
   .row input[type=range]{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:3px;border-radius:3px;background:rgba(255,255,255,.14);outline:none;cursor:pointer;}
   .row input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#e9e9f0;border:none;cursor:pointer;box-shadow:0 0 0 3px rgba(110,231,255,.18);}
@@ -299,27 +334,11 @@
   .actions button:active{transform:scale(.96)}
   .disabled-section{opacity:.28;pointer-events:none;user-select:none;filter:grayscale(.6);transition:opacity .2s, filter .2s;}
 
-  #customPanel{
-    position:fixed;top:14px;right:14px;width:160px;
-    max-height:calc(100dvh - 28px);
-    display:flex;flex-direction:column;
-    background:var(--panel);
-    backdrop-filter:blur(14px) saturate(1.4);
-    -webkit-backdrop-filter:blur(14px) saturate(1.4);
-    border:1px solid var(--line);border-radius:16px;
-    box-shadow:0 12px 40px rgba(0,0,0,.5);
-    padding:10px;font-size:12px;user-select:none;z-index:10;
-    overflow:hidden;
-  }
-  #customPanel[hidden]{display:none !important;}
-
-  #customPanel .lbl{font-size:10.5px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-bottom:6px;flex:0 0 auto;}
-  #customSlots{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
-  #customSlots::-webkit-scrollbar{width:5px}
-  #customSlots::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
-  .custom-slot{margin-bottom:8px;}
-  .custom-slot:last-child{margin-bottom:2px}
-  .custom-preview{width:100%;height:66px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;transition:.15s;}
+  /* 自定义形状槽位：左侧面板内两列排布（minmax(0,1fr) 防止内容把列撑宽） */
+  #customSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+               gap:7px;width:100%;}
+  .custom-slot{margin-bottom:0;min-width:0;overflow:hidden;}
+  .custom-preview{width:100%;height:58px;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;transition:.15s;}
   .custom-preview:hover{background:rgba(255,255,255,.08);border-color:rgba(110,231,255,.5);}
   .custom-preview.selecting{border-color:#6ee7ff;box-shadow:0 0 0 2px rgba(110,231,255,.3), inset 0 0 12px rgba(110,231,255,.15);background:rgba(110,231,255,.08);}
   .custom-preview canvas{max-width:92%;max-height:92%;}
@@ -1242,13 +1261,13 @@
     font-family:inherit;transition:.15s;
   }
   #layersPanel #addLayer:hover{background:rgba(255,255,255,.12)}
+  #layersList::-webkit-scrollbar{width:0;height:0;display:none}
   #layersList{
-    flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:6px;
+    flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding:6px 14px 6px 6px;
+    scrollbar-width:none;-ms-overflow-style:none;
     touch-action:pan-y;
     -ms-touch-action:pan-y;
   }
-  #layersList::-webkit-scrollbar{width:5px}
-  #layersList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
   /* 图层条目：外层容器负责 active/selected 高亮，内层 row 只放按钮 */
   .layer-item{
     display:flex;flex-direction:column;
@@ -1420,7 +1439,6 @@
   @media (max-width:520px){
     #ui{width:calc(100vw - 24px);left:12px;top:12px}
     #hint{font-size:11px;grid-template-columns:1fr;max-height:60vh;}
-    #customPanel{top:auto;bottom:14px;right:12px;width:140px;max-height:60dvh;}
     .custom-preview{height:56px}
     #layersPanel{width:200px;max-height:42dvh;bottom:12px;right:12px}
   }
@@ -1428,7 +1446,6 @@
   /* Ctrl+H：收起除底部快捷键提示外的所有常驻 UI。
      #hint 不在列表里，因此始终保留。 */
   body.ui-hidden #ui,
-  body.ui-hidden #customPanel,
   body.ui-hidden #levelsPanel,
   body.ui-hidden #arrayPanel,
   body.ui-hidden #layersPanel {
@@ -1626,6 +1643,7 @@
   </div>
 
   <div id="cpHslPane" hidden>
+    <div class="cpRow" title="勾选后整幅图统一成一个色相（PS 的「着色」）：色相滑杆选颜色，饱和度取绝对值"><span>着色</span><label class="sw"><input id="cpColorize" type="checkbox"><span></span></label></div>
     <div class="cpRow"><span>色相</span><input id="cpHue" type="range" min="-180" max="180" value="0" step="1"><i>0°</i></div>
     <div class="cpRow"><span>饱和度</span><input id="cpSat" type="range" min="-100" max="100" value="0" step="1"><i>0%</i></div>
     <div class="cpRow"><span>明度</span><input id="cpLum" type="range" min="-100" max="100" value="0" step="1"><i>0%</i></div>
@@ -1771,8 +1789,8 @@
           </select>
         </div>
         <div class="row" id="pScatterAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="pScatterAngle" type="range" min="0" max="60" value="0"><i id="pScatterAngleVal">关</i></div>
-        <div class="row" id="pLinearRow"><span>线性</span><label class="sw"><input id="pLinear" type="checkbox"><span></span></label></div>
-        <div class="row" id="pLinearReverseRow" hidden><span>反向</span><label class="sw"><input id="pLinearReverse" type="checkbox"><span></span></label></div>
+        <div class="row" id="pLinearRow" title="给 alpha 做渐变（起笔实 → 收笔虚）"><span>线性</span><label class="sw"><input id="pLinear" type="checkbox"><span></span></label></div>
+        <div class="row" id="pLinearReverseRow" hidden title="只把线性渐变的方向反过来（虚 → 实），不单独产生渐变"><span>反向</span><label class="sw"><input id="pLinearReverse" type="checkbox"><span></span></label></div>
       </section>
 
       <section id="pModeSection">
@@ -1783,6 +1801,19 @@
           <button data-v="mix" class="on">混合</button>
         </div>
         <div class="modeHint" id="pModeHint">随机描边或填充，每次都不一样</div>
+      </section>
+
+      <!-- ★ 自定义画笔（放置）：只有形状选「自定义」时才出现；放在颜色上面 -->
+      <section id="placeCustomSection" hidden>
+        <div class="lbl">自定义画笔 · 权重 (总 10)</div>
+        <div class="brushModeBlock">
+          <div class="chips two brushModeChips">
+            <button data-v="solid" class="on">纯色</button>
+            <button data-v="pattern">图案</button>
+          </div>
+          <div class="modeHint brushModeHint">源转灰度算 alpha，用当前颜色上色</div>
+        </div>
+        <div id="customSlots"></div>
       </section>
     </div>
 
@@ -1828,14 +1859,21 @@
         </div>
         <div class="row" id="bBrushAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="bBrushAngle" type="range" min="0" max="60" value="0"><i id="bBrushAngleVal">关</i></div>
         <div class="row" id="bLassoAngleRow" hidden title="0 = 关闭；数值为判定拐角的最小转角，越大越容易把浅角并成直线"><span>强制直线</span><input id="bLassoAngle" type="range" min="0" max="60" value="0"><i id="bLassoAngleVal">关</i></div>
-        <div class="row" id="bLinearRow"><span>线性</span><label class="sw"><input id="bLinear" type="checkbox"><span></span></label></div>
-        <div class="row" id="bLinearReverseRow" hidden><span>反向</span><label class="sw"><input id="bLinearReverse" type="checkbox"><span></span></label></div>
+        <div class="row" id="bLinearRow" title="给 alpha 做渐变（起笔实 → 收笔虚）"><span>线性</span><label class="sw"><input id="bLinear" type="checkbox"><span></span></label></div>
+        <div class="row" id="bLinearReverseRow" hidden title="只把线性渐变的方向反过来（虚 → 实），不单独产生渐变"><span>反向</span><label class="sw"><input id="bLinearReverse" type="checkbox"><span></span></label></div>
 
       </section>
 
       <section id="customBrushSection">
         <div class="lbl">自定义画笔</div>
         <div class="modeHint" id="lassoBrushHint" hidden style="margin:-2px 0 6px;">按住 F 才能编辑（供阵列使用）</div>
+        <div class="brushModeBlock">
+          <div class="chips two brushModeChips">
+            <button data-v="solid" class="on">纯色</button>
+            <button data-v="pattern">图案</button>
+          </div>
+          <div class="modeHint brushModeHint">源转灰度算 alpha，用当前颜色上色</div>
+        </div>
         <div class="custom-preview" id="customBrushPreview">
           <div class="custom-empty">点击载入</div>
         </div>
@@ -1912,11 +1950,7 @@
       <button id="savePsd">导出PSD</button>
     </section>
   </div>
-</div>
-
-<div id="customPanel" hidden>
-  <div class="lbl">自定义形状 · 权重 (总 10)</div>
-  <div id="customSlots"></div>
+  <div id="uiGrip" title="按住上下拖动：快速滚动面板"><span></span><span></span><span></span><span></span></div>
 </div>
 
 <div id="layersPanel">
@@ -1925,6 +1959,7 @@
     <button id="collapseLayers" title="折叠">−</button>
   </div>
   <div id="layersList"></div>
+  <div id="layersGrip" title="按住上下拖动：滚动图层列表"><span></span><span></span><span></span><span></span></div>
 </div>
 
 <div id="radialMenu" hidden>
@@ -2068,6 +2103,9 @@ const cfg = {
   pAlphaScatter: 0.85, pLwScatter: 2, // 散布的浓度和线宽
   /* 散布自己的噪波（只在阵列填充里生效，与画笔的噪波互不影响） */
   placeNoiseAmount: 0, placeNoiseType: 'value',
+  /* ★ 笔头类型（全局）：solid = 源转灰度算 alpha、用当前颜色上色；
+     pattern = 原样保留源颜色。画笔自定义笔头与放置自定义形状共用。 */
+  brushMode: 'solid',
   pAlphaDrag: 0.85,    pLwDrag: 2,    // 拖拽的浓度和线宽
   /* 浓度范围模式（散布 / 拖拽各自独立，0~1） */
   pAlphaScatterMin: 0.85, pAlphaScatterMax: 0.85,
@@ -2111,8 +2149,12 @@ const cfg = {
   /* 放置的「线性」开关（散布 / 拖拽各自独立） */
   placeLinearScatter: false,
   placeLinearDrag: false,
-  placeLinearReverse: false,   // 放置线性的反向（独立生效：反向开=有渐变，方向反）
-  linearReverse: false,        // 线性反向（独立生效：反向开=有渐变，方向反）
+  /* 反向：只翻转渐变方向，必须配合线性才有 alpha 变化。
+     按工具 / 模式各自独立，互不共享 */
+  paintLineReverse: false,
+  paintLassoReverse: false,
+  placeScatterReverse: false,
+  placeDragReverse: false,
     bWidth: 2, bSmooth: 0.35, bSpacing: 0.15,
   bAlphaLine: 1.0, bAlphaLasso: 1.0,
 bEraserWidth: 16,
@@ -2747,21 +2789,16 @@ function setRangeDisplay(id, v) {
 
 function updateEraserBadge() {
   eraserBadge.style.display = isEraserTool() ? 'block' : 'none';
+  /* 橡皮与画笔共用同一套参数：标签永远显示画笔尺寸 */
   if (cfg.tool === 'place') {
-    if (eraserHeld) {
-      setRangeDisplay('pSize', cfg.pEraserSize);
-    } else if (cfg.pSizeRangeMode) {
+    if (cfg.pSizeRangeMode) {
       if (pSizeCtl) pSizeCtl.refreshLabel();
     } else {
       setRangeDisplay('pSize', cfg.pSize);
     }
   }
   if (cfg.tool === 'paint') {
-    if (eraserHeld) {
-      setRangeDisplay('bWidth', cfg.bEraserWidth);
-    } else if (bWidthCtl) {
-      bWidthCtl.refreshLabel();
-    }
+    if (bWidthCtl) bWidthCtl.refreshLabel();
   }
 }
 
@@ -3236,6 +3273,7 @@ function syncBrushUIFromMode() {
 
   /* 自定义画笔：每个绘制模式独立存储，切换时同步 checkbox + 预览 */
   if (useCustomBrushEl) useCustomBrushEl.checked = getUseCustomBrush();
+  if (typeof syncBrushModeUI === 'function') syncBrushModeUI();
   updateCustomBrushPreview();
 
   /* alpha 渐变 + 反向开关：切模式时从 cfg 同步到 UI */
@@ -3629,6 +3667,9 @@ function setDisabled(el, disabled) {
 }
 
 function updateUIState() {
+  /* 笔头类型在最上面，任何工具下都要同步（永不置灰） */
+  if (typeof syncBrushModeUI === 'function') syncBrushModeUI();
+
   const isPlace = cfg.tool === 'place';
   const isPaint = cfg.tool === 'paint';
   const isLq    = cfg.tool === 'liquify';
@@ -3659,7 +3700,8 @@ function updateUIState() {
     const isDrag       = cfg.ctrlMode === 'drag';
 
     setDisabled(pModeSection, isCustom || isStrokeOnly);
-    setDisabled(paintColorGroup, isCustom || eraser);
+    /* 自定义形状：图案=原样上色 → 颜色置灰；纯色=吃颜色 → 可用 */
+    setDisabled(paintColorGroup, (isCustom && getBrushMode() === 'pattern') || eraser);
     setDisabled(blendRow, eraser);
 
     setDisabled(document.getElementById('pSizeRow'), isDrag);
@@ -3674,7 +3716,7 @@ function updateUIState() {
     setDisabled(document.getElementById('pNoiseRow'), !arrayOnP);
     setDisabled(document.getElementById('pNoiseTypeRow'), !arrayOnP);
 
-    /* ★ 阵列没有笔压：除噪波外压感按钮置灰，退出阵列后恢复 */
+    /* ★ 先恢复，再按阵列状态置灰（进入阵列禁用、退出后必须还原） */
     ['pSizePen', 'pAnglePen', 'pRoundPen', 'pAlphaPen'].forEach(id =>
       setPenBtnDisabled(document.getElementById(id), arrayOnP));
 
@@ -3717,7 +3759,10 @@ function updateUIState() {
     setDisabled(document.getElementById('bNoiseRow'), false);
     setDisabled(document.getElementById('bNoiseTypeRow'), false);
     setDisabled(bAlphaRow, false);
-    setDisabled(paintColorGroup, eraser);
+    /* 笔头类型 = 图案 → 颜色设置整组置灰（图案按源原样落笔，不吃画笔颜色）；
+       纯色 → 吃画笔颜色，保持可用。与是否已载入笔头无关，选了图案就置灰。 */
+    const coloredBrush = getBrushMode() === 'pattern';
+    setDisabled(paintColorGroup, eraser || coloredBrush);
     setDisabled(blendRow, eraser);
 
     /* 渐变画笔仍然需要笔宽；套索平时不用，阵列填充时用来定落点大小 */
@@ -3737,6 +3782,12 @@ function updateUIState() {
     setDisabled(document.getElementById('customBrushSection'), !brushSectionOk);
     const lassoBrushHintEl = document.getElementById('lassoBrushHint');
     if (lassoBrushHintEl) lassoBrushHintEl.hidden = !(isLasso && !arrayOn);
+
+    /* ★ 先全部恢复可用，再按模式重新置灰
+       —— 否则「按住 F 进过阵列」之后，角度 / 浓度压感会一直卡在灰态
+       （以前只有大小 / 圆度被渐变分支顺带恢复，角度和浓度漏了） */
+    ['bSizePen', 'bAnglePen', 'bRoundPen', 'bAlphaPen', 'bNoisePen'].forEach(id =>
+      setPenBtnDisabled(document.getElementById(id), false));
 
     /* ★ 渐变线特殊处理：
        ── 大小 / 圆度压感不支持（灰色不可点）
@@ -3821,7 +3872,11 @@ function syncLinearUI() {
   else if (isLasso) bLinearEl.checked = !!cfg.paintLinearLasso;
   else              bLinearEl.checked = false;
 
-  if (bLinearRevEl)    bLinearRevEl.checked = !!cfg.linearReverse;
+  if (bLinearRevEl) {
+    bLinearRevEl.checked = isLine ? !!cfg.paintLineReverse
+                          : isLasso ? !!cfg.paintLassoReverse
+                          : false;
+  }
 }
 
 /* =========================================================
@@ -5746,7 +5801,8 @@ function drawPlaceMaskDab(mc, x, y, pressure) {
     mc.translate(ox, oy);
     mc.rotate(rot);
     mc.scale(1, roundness);
-    mc.drawImage(cs.canvas, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
+    const _pc = getPlaceShapeCanvas(cs, (cfg.brushMode === 'solid') ? nextColor() : null);
+    mc.drawImage(_pc, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
     mc.restore();
     return;
   }
@@ -6249,7 +6305,7 @@ function startDragSmooth(cssX, cssY, pointerId, pressure) {
     if (!cs) { dragSmoothActive = false; return; }
     dragSmoothShape = {
       isCustom: true,
-      shapeCanvas: cs.canvas,
+      shapeCanvas: getPlaceShapeCanvas(cs, (cfg.brushMode === 'solid') ? nextColor() : null),
       shapeW: cs.w,
       shapeH: cs.h
     };
@@ -7325,6 +7381,7 @@ let cpHueShift = 0;    // -180 ~ 180 度
 let cpSatScale = 0;    // -100 ~ 100（相对百分比，正=增饱和，负=减饱和）
 let cpLumShift = 0;    // -100 ~ 100（亮度偏移百分比）
 let cpContrast = 0;    // -100 ~ 100（对比度）
+let cpColorize = false; // ★ 着色：忽略原图色相，整幅统一成一个色相（类似 PS）
 
 /* 阈值参数 */
 let cpThLevels = 2;                 // 2 ~ 4
@@ -7413,6 +7470,9 @@ function cpApplyHSL() {
 
   const hueOff = cpHueShift / 360;
   const satMul = 1 + cpSatScale / 100;
+  const colorize = cpColorize;
+  const coHue = ((cpHueShift / 360) % 1 + 1) % 1;
+  const coSat = Math.min(1, Math.abs(cpSatScale) / 100);
   const contrastMul = 1 + cpContrast / 100;
   const hasMask = cpMaskAlpha && cpMaskAlpha.length === total;
   const mask = hasMask ? cpMaskAlpha : null;
@@ -7454,10 +7514,16 @@ function cpApplyHSL() {
     }
 
     /* --- 应用调整 --- */
-    h = h + hueOff;
-    h = h - Math.floor(h);        // 归一到 [0,1)，避免 % 的负值处理
-    s = s * satMul;
-    if (s < 0) s = 0; else if (s > 1) s = 1;
+    if (colorize) {
+      /* 着色：色相固定（色相滑杆选色），饱和度取滑杆绝对值，亮度仍来自原图 */
+      h = coHue;
+      s = coSat;
+    } else {
+      h = h + hueOff;
+      h = h - Math.floor(h);      // 归一到 [0,1)，避免 % 的负值处理
+      s = s * satMul;
+      if (s < 0) s = 0; else if (s > 1) s = 1;
+    }
     let nl = (l0 + LUM_OFF - 0.5) * contrastMul + 0.5;
     if (nl < 0) nl = 0; else if (nl > 1) nl = 1;
 
@@ -7645,6 +7711,9 @@ function cpReset() {
   cpSatScale = 0;
   cpLumShift = 0;
   cpContrast = 0;
+  cpColorize = false;
+  const cpCzEl = document.getElementById('cpColorize');
+  if (cpCzEl) cpCzEl.checked = false;
   updateCpRangeLabel('cpHue', cpHueShift + '°', 0);
   updateCpRangeLabel('cpSat', cpSatScale + '%', 0);
   updateCpRangeLabel('cpLum', cpLumShift + '%', 0);
@@ -8036,6 +8105,21 @@ cpTabs.addEventListener('click', e => {
       if (cpTab === 'hsl') cpApplyHSL();
     });
   }
+})();
+
+/* ★ 着色复选框：勾上时若饱和度还是 0（看不出颜色），自动给 25% */
+(function bindColorize() {
+  const el = document.getElementById('cpColorize');
+  if (!el) return;
+  el.checked = cpColorize;
+  el.addEventListener('change', () => {
+    cpColorize = el.checked;
+    if (cpColorize && cpSatScale <= 0) {
+      cpSatScale = 25;
+      updateCpRangeLabel('cpSat', '25%', 25);
+    }
+    if (cpTab === 'hsl') cpApplyHSL();
+  });
 })();
 
 /* 阈值色阶数滑块 */
@@ -11250,6 +11334,85 @@ function hasCustomBrush() {
   return getUseCustomBrush() && !!s && !!s.canvas;
 }
 
+/* ===== 笔头类型：纯色 / 图案（★ 全局，放在面板最上面，任何工具都能改） =====
+   ── 纯色：源转灰度，用「1 - 亮度」当 alpha（黑=实、白=透明），落笔用当前颜色上色
+            → 颜色 / 渐变 / 随机颜色 / 应用每笔 全部可用
+   ── 图案：原样保留源的颜色，落笔不吃画笔颜色 → 颜色设置整组置灰
+   同时作用于「画笔自定义笔头」和「放置自定义形状」。 */
+function getBrushMode() {
+  return cfg.brushMode === 'pattern' ? 'pattern' : 'solid';
+}
+
+/* 纯色笔头：转灰度并按亮度算 alpha（保留原 alpha 的形状） */
+function buildSolidBrushCanvas(src) {
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const cx = c.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(src, 0, 0);
+  try {
+    const id = cx.getImageData(0, 0, c.width, c.height);
+    const d = id.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const a = d[i + 3];
+      if (!a) continue;
+      const lum = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      d[i + 3] = Math.round(a * (1 - lum / 255));
+      d[i] = d[i + 1] = d[i + 2] = 255;   /* 只留 alpha，染色时由画笔颜色填 */
+    }
+    cx.putImageData(id, 0, 0);
+  } catch (e) {}
+  return c;
+}
+
+/* 放置的自定义形状：图案 = 原图；纯色 = 按灰度算 alpha 并用当前颜色上色
+   （染色结果按「颜色 + 尺寸」缓存，避免每个落点都做一次合成） */
+function getPlaceShapeCanvas(cs, color) {
+  if (!cs) return null;
+  if (getBrushMode() !== 'solid' || !color) return cs.canvas;
+  const key = color + '|' + Math.round(cs.w) + 'x' + Math.round(cs.h);
+  if (cs._tintKey === key && cs._tintCanvas) return cs._tintCanvas;
+  if (!cs.solidCanvas) cs.solidCanvas = buildSolidBrushCanvas(cs.canvas);
+  const src = cs.solidCanvas;
+  const c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const cx = c.getContext('2d');
+  cx.drawImage(src, 0, 0);
+  cx.globalCompositeOperation = 'source-in';
+  cx.fillStyle = color;
+  cx.fillRect(0, 0, c.width, c.height);
+  cs._tintKey = key; cs._tintCanvas = c;
+  return c;
+}
+
+/* 按类型把 src 派生成当前要用的 canvas */
+function refreshBrushShape(key) {
+  const sh = customBrushShapes[key];
+  if (!sh || !sh.src) return;
+  if (getBrushMode() === 'pattern') {
+    sh.canvas  = sh.src;
+    sh.colored = true;      /* 图案 = 原样落笔，颜色设置置灰 */
+  } else {
+    if (!sh.solidCanvas) sh.solidCanvas = buildSolidBrushCanvas(sh.src);
+    sh.canvas  = sh.solidCanvas;
+    sh.colored = false;     /* 纯色 = 用画笔颜色，颜色设置可用 */
+  }
+  sh.grayTone = false;
+}
+
+/* 「启用自定义」打开、但还没框选载入笔头 → 提示并阻止这一次绘制，
+   免得用户以为坏了（画出来还是普通圆笔）。
+   套索平时不画 dab（笔头只在按住 F 的阵列填充里用），所以只在阵列里拦。 */
+function customBrushMissing() {
+  if (cfg.tool !== 'paint') return false;
+  if (!getUseCustomBrush()) return false;
+  const shape = getCustomBrushShape();
+  if (shape && shape.canvas) return false;
+  const inArray = document.body.classList.contains('array-mode');
+  if (cfg.paintMode === 'lasso' && !inArray) return false;
+  showToast('先设置自定义画笔：点击左侧「自定义画笔」框选载入');
+  return true;
+}
+
 /* ---- 自定义模糊笔头 ---- */
 let blurBrushShape = null;
 let useBlurCustomBrush = false;
@@ -11263,7 +11426,7 @@ let selStartX = 0, selStartY = 0, selEndX = 0, selEndY = 0;
 let selPointerId = null;
 let selectingTarget = 'shape';   // 'shape' | 'brush' | 'blurBrush'
 
-const customPanel   = document.getElementById('customPanel');
+const placeCustomSection = document.getElementById('placeCustomSection');
 const customSlots   = document.getElementById('customSlots');
 const selOverlay    = document.getElementById('selOverlay');
 
@@ -11295,13 +11458,47 @@ function resetCustomBrushForCurrentMode() {
   if (useCustomBrushEl) useCustomBrushEl.checked = false;
   exitSelectionMode();
   updateCustomBrushPreview();
+  updateUIState();   /* 清除后颜色区置灰状态要刷新 */
   showToast(had
     ? '已清除' + (key === 'gradient' ? '渐变线' : '画笔') + '自定义笔头'
     : '当前没有自定义笔头');
 }
+/* ---- 笔头类型：纯色 / 图案（自定义画笔的子选项，两处 UI 共用一份状态） ---- */
+function syncBrushModeUI() {
+  const m = getBrushMode();
+  /* 这里自己查 DOM，避免初始化早期访问到还没赋值的 const（TDZ） */
+  document.querySelectorAll('.brushModeChips').forEach(chips => {
+    chips.querySelectorAll('button').forEach(b =>
+      b.classList.toggle('on', b.dataset.v === m));
+  });
+  document.querySelectorAll('.brushModeHint').forEach(hint => {
+    hint.textContent = m === 'pattern'
+      ? '保留源颜色，颜色设置不可用'
+      : '源灰度算 alpha，用当前颜色上色';
+  });
+}
+
+/* 两个位置（放置 / 绘画）都用同一次点击处理 */
+document.addEventListener('click', e => {
+  const b = e.target && e.target.closest ? e.target.closest('.brushModeChips button') : null;
+  if (!b) return;
+  cfg.brushMode = (b.dataset.v === 'pattern') ? 'pattern' : 'solid';
+  /* 已载入的画笔笔头：全部按新类型重新派生 */
+  for (const k of Object.keys(customBrushShapes)) refreshBrushShape(k);
+  /* 放置的自定义形状：清掉染色缓存，预览也跟着变 */
+  for (let i = 0; i < CUSTOM_SLOT_COUNT; i++) {
+    const sh = customShapes[i];
+    if (sh) { sh._tintKey = null; sh._tintCanvas = null; updateSlotPreview(i); }
+  }
+  syncBrushModeUI();
+  updateCustomBrushPreview();
+  updateUIState();
+});
+
 if (useCustomBrushEl) {
   useCustomBrushEl.addEventListener('change', () => {
     setUseCustomBrush(useCustomBrushEl.checked);
+    updateUIState();   /* 启用/停用后，颜色区是否置灰要立即刷新 */
   });
 }
 if (blurBrushPreview) {
@@ -11477,7 +11674,8 @@ function updateCustomBrushPreview() {
 
   const hint = document.createElement('div');
   hint.className = 'custom-hint';
-  hint.textContent = '重选';
+  /* 标一下当前类型：图案=原色，纯色=会被画笔颜色染色 */
+  hint.textContent = getBrushMode() === 'pattern' ? '图案·重选' : '纯色·重选';
   preview.appendChild(hint);
 }
 
@@ -11930,16 +12128,23 @@ function cropShape(left, top, w, h) {
   cx.drawImage(baseCvs, cx0, cy0, cw2, ch2, 0, 0, cw2, ch2);
 
   if (isBrush || isBlurBrush) {
-    /* 白色只保留 alpha，作为形状遮罩 */
+    /* ★ 只判断「源是否彩色」，用来给新载入的笔头挑一个默认类型：
+       ── 彩色源   → 默认「图案」（原样落笔，颜色设置置灰）
+       ── 黑白灰 / 剪影 / 线稿 → 默认「纯色」（按灰度算 alpha，颜色可调）
+       实际用哪种由「笔头类型」选框决定，见 refreshBrushShape()。 */
+    let srcColored = false;
     try {
       const id = cx.getImageData(0, 0, cw2, ch2);
       const dd = id.data;
-      for (let i = 0; i < dd.length; i += 4) {
-        dd[i]     = 255;
-        dd[i + 1] = 255;
-        dd[i + 2] = 255;
+      let n = 0, satN = 0;
+      for (let i = 0; i < dd.length; i += 8) {      /* 每 2 个像素采样一次 */
+        if (dd[i + 3] < 24) continue;
+        const sp = Math.max(dd[i], dd[i + 1], dd[i + 2]) -
+                   Math.min(dd[i], dd[i + 1], dd[i + 2]);
+        if (sp > 26) satN++;
+        if (++n > 4000) break;
       }
-      cx.putImageData(id, 0, 0);
+      srcColored = n > 8 && (satN / n) > 0.08;
     } catch (e) {}
 
     if (isBlurBrush) {
@@ -11949,10 +12154,18 @@ function cropShape(left, top, w, h) {
       if (useBlurCustomBrushEl) useBlurCustomBrushEl.checked = true;
       blurBrushCacheKey = ''; /* 失效缓存 */
     } else {
-      setCustomBrushShape({ canvas: c, w: cw2 / dpr, h: ch2 / dpr });
+      const key = getCustomBrushKey();
+      customBrushShapes[key] = {
+        src: c, srcColored,
+        w: cw2 / dpr, h: ch2 / dpr,
+        solidCanvas: null, canvas: c, colored: false, grayTone: false
+      };
+      refreshBrushShape(key);
       updateCustomBrushPreview();
+      syncBrushModeUI();
       setUseCustomBrush(true);
       if (useCustomBrushEl) useCustomBrushEl.checked = true;
+      updateUIState();   /* ★ 载入笔头后颜色区置灰要立即生效（否则要按 F 进出阵列才刷新） */
     }
   } else {
     customShapes[selectingSlot] = { canvas: c, w: cw2 / dpr, h: ch2 / dpr };
@@ -11961,8 +12174,9 @@ function cropShape(left, top, w, h) {
 }
 
 function updateCustomPanelVisibility() {
+  /* 只有「放置 + 形状=自定义」时才在左侧面板里展开槽位区 */
   const show = cfg.tool === 'place' && cfg.shape === 'custom';
-  customPanel.hidden = !show;
+  if (placeCustomSection) placeCustomSection.hidden = !show;
   if (show) {
     for (let i = 0; i < CUSTOM_SLOT_COUNT; i++) updateSlotPreview(i);
   } else {
@@ -12071,9 +12285,7 @@ function stampCustomShape(x, y, pressure, cs) {
   const scale = sizeFactor(pressure);
 
   let targetSize;
-  if (erase) {
-    targetSize = cfg.pEraserSize * scale * rnd(1 - cfg.pSizeVar, 1 + cfg.pSizeVar);
-  } else if (cfg.pSizeRangeMode) {
+  if (cfg.pSizeRangeMode) {
     const minV = cfg.pSizeMin;
     const maxV = cfg.pSizeMax;
     targetSize = scale * (minV + Math.random() * (maxV - minV));
@@ -12133,6 +12345,10 @@ function stampCustomShape(x, y, pressure, cs) {
   const hard = Math.max(0, Math.min(1, cfg.pHardness));
   const softR = hard < 0.999 ? (1 - hard) * targetSize * 0.25 * dpr : 0;
 
+  /* 纯色模式：形状按灰度算 alpha 并用当前颜色上色；图案模式：原样 */
+  const stampCanvas = erase ? cs.canvas
+    : getPlaceShapeCanvas(cs, (cfg.brushMode === 'solid') ? nextColor() : null);
+
   if (erase) {
     const g = bctx;
     g.save();
@@ -12143,7 +12359,7 @@ function stampCustomShape(x, y, pressure, cs) {
     g.translate(ox, oy);
     g.rotate(rot);
     g.scale(1, roundness);
-    g.drawImage(cs.canvas, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
+    g.drawImage(stampCanvas, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
     g.restore();
     scheduleRender();
     return;
@@ -12158,7 +12374,7 @@ function stampCustomShape(x, y, pressure, cs) {
   g.translate(ox, oy);
   g.rotate(rot);
   g.scale(1, roundness);
-  g.drawImage(cs.canvas, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
+  g.drawImage(stampCanvas, -cs.w * s / 2, -cs.h * s / 2, cs.w * s, cs.h * s);
   g.restore();
 
   scheduleRender();
@@ -12180,14 +12396,11 @@ function stampShape(x, y, pressure) {
   /* 让 buildPath 内部的 lerpSizeVar 使用内部几何随机（默认 0） */
   _currentSizeVar = cfg.pSizeVar;
 
-  /* 基础大小：
-     - 橡皮：沿用 pEraserSize ± pSizeVar 抖动
+  /* 基础大小（橡皮与画笔完全一致）：
      - 范围模式：在 [pSizeMin, pSizeMax] 范围内均匀随机
      - 单一模式：固定 pSize */
   let base;
-  if (erase) {
-    base = cfg.pEraserSize * scale * rnd(1 - cfg.pSizeVar, 1 + cfg.pSizeVar);
-  } else if (cfg.pSizeRangeMode) {
+  if (cfg.pSizeRangeMode) {
     const minV = cfg.pSizeMin;
     const maxV = cfg.pSizeMax;
     base = scale * (minV + Math.random() * (maxV - minV));
@@ -12315,7 +12528,8 @@ function startDragShape(x, y) {
     dragShape = {
       isCustom: true,
       ox: x, oy: y,
-      shapeCanvas: cs.canvas,
+      shapeCanvas: erase ? cs.canvas
+        : getPlaceShapeCanvas(cs, (cfg.brushMode === 'solid') ? nextColor() : null),
       shapeW: cs.w, shapeH: cs.h,
       alpha: a
     };
@@ -12469,24 +12683,26 @@ function clearStrokeBuf() {
 
 /* 当前绘制模式是否启用了「线性」 */
 function isLinearActive() {
-  /* ★ 线性或反向任一开启 → 应用渐变
-     · 线性单独开 → 正向渐变（实→虚）
-     · 反向单独开 → 反向渐变（虚→实）
-     · 两者都开   → 反向渐变
-     · 两者都关   → 无渐变 */
-  if (strokePaintMode === 'line') {
-    return !!(cfg.paintLinearLine || cfg.linearReverse);
-  }
-  if (strokePaintMode === 'lasso') {
-    return !!(cfg.paintLinearLasso || cfg.linearReverse);
-  }
-  if (strokePaintMode === 'place-scatter') {
-    return !!(cfg.placeLinearScatter || cfg.placeLinearReverse);
-  }
-  if (strokePaintMode === 'place-drag') {
-    return !!(cfg.placeLinearDrag || cfg.placeLinearReverse);
-  }
+  /* ★ 两个概念，互不替代：
+     · 「线性」决定 alpha 要不要做渐变（实→虚）
+     · 「反向」只是把渐变方向掉个头，自己不会产生渐变
+     所以：只开反向 = 没有任何 alpha 变化；线性 + 反向 = 虚→实 */
+  if (strokePaintMode === 'line')   return !!cfg.paintLinearLine;
+  if (strokePaintMode === 'lasso')  return !!cfg.paintLinearLasso;
+  if (strokePaintMode === 'place-scatter') return !!cfg.placeLinearScatter;
+  if (strokePaintMode === 'place-drag')    return !!cfg.placeLinearDrag;
   return false;
+}
+
+/* 当前绘制模式对应的「反向」字段（各模式独立存储） */
+function linearRevKeyForMode(mode) {
+  if (mode === 'lasso')         return 'paintLassoReverse';
+  if (mode === 'place-scatter') return 'placeScatterReverse';
+  if (mode === 'place-drag')    return 'placeDragReverse';
+  return 'paintLineReverse';    /* line / 默认 */
+}
+function getLinearReverse() {
+  return !!cfg[linearRevKeyForMode(strokePaintMode)];
 }
 
 /* 取当前绘制模式的路径点集 */
@@ -12541,10 +12757,8 @@ function applyLinearFadeToBuf(buf) {
   ctx.globalCompositeOperation = 'destination-in';
   ctx.globalAlpha = 1;
   const grad = ctx.createLinearGradient(farX, farY, endX, endY);
-  /* ★ 放置用独立的反向开关，绘画用自己的，互不干扰 */
-  const isPlaceLinear = (strokePaintMode === 'place-scatter' ||
-                         strokePaintMode === 'place-drag');
-  const reverse = isPlaceLinear ? cfg.placeLinearReverse : cfg.linearReverse;
+  /* ★ 每个工具 / 模式的反向独立（画笔、套索、散布、拖拽各一份） */
+  const reverse = getLinearReverse();
   const startA = reverse ? 0 : 1;
   const endA   = reverse ? 1 : 0;
   for (let i = 0; i <= 16; i++) {
@@ -12958,7 +13172,8 @@ function drawBrushDab(g, x, y, radius, tint) {
   const dx = x - dw / 2;
   const dy = y - dh / 2;
 
-  if (!tint) {
+  /* 彩色笔头 / 不需要染色时：原样贴图（保留图片本身的颜色） */
+  if (!tint || cs.colored) {
     g.drawImage(cs.canvas, dx, dy, dw, dh);
     return;
   }
@@ -12972,9 +13187,11 @@ function drawBrushDab(g, x, y, radius, tint) {
 
   brushTintCtx.setTransform(1, 0, 0, 1, 0, 0);
   brushTintCtx.globalCompositeOperation = 'source-over';
-  brushTintCtx.clearRect(0, 0, brushTintCvs.width, brushTintCvs.height);
-  brushTintCtx.drawImage(cs.canvas, 0, 0);
+  brushTintCtx.clearRect(0, 0, tw, th);
 
+  /* 纯色笔头：整片刷成画笔颜色，形状与浓淡由 alpha 决定
+     （纯色模式在 buildSolidBrushCanvas 里已把亮度烘进 alpha 了） */
+  brushTintCtx.drawImage(cs.canvas, 0, 0);
   brushTintCtx.globalCompositeOperation = 'source-in';
   brushTintCtx.fillStyle = tint;
   brushTintCtx.fillRect(0, 0, tw, th);
@@ -12985,8 +13202,8 @@ function drawBrushDab(g, x, y, radius, tint) {
 
 function paintDab(x, y, pressure) {
   const { sizeMul } = pressureMul(pressure);
-  /* 大小：范围模式随机笔宽；橡皮仍用固定 bEraserWidth */
-  const bw = strokeErasing ? cfg.bEraserWidth : rollBWidthLine();
+  /* 大小：范围模式随机笔宽（橡皮与画笔共用同一套笔宽） */
+  const bw = rollBWidthLine();
   const radius = Math.max(0.4, bw * sizeMul / 2);
 
   /* ★ 计算置换坐标（橡皮不参与噪波，0 即关闭） */
@@ -13148,7 +13365,7 @@ function paintDab(x, y, pressure) {
 }
 
 function emitDabsAlongPolyline(pts, pStart, pEnd) {
-  const bw = strokeErasing ? cfg.bEraserWidth : cfg.bWidth;
+  const bw = cfg.bWidth;   /* 橡皮与画笔共用同一笔宽 */
   const spacing = Math.max(0.4, bw * cfg.bSpacing);
 
   /* 兼容旧调用：只给一个压力时退化为常量 */
@@ -13739,7 +13956,7 @@ function applyLassoEraseToBase() {
     tmp.height = strokeBuf.height;
     const tctx = tmp.getContext('2d');
     tctx.setTransform(1, 0, 0, 1, 0, 0);
-    const lwDevE = Math.max(1, cfg.bEraserWidth) * dpr;
+    const lwDevE = Math.max(1, cfg.bWidth) * dpr;
     tctx.filter = `blur(${Math.pow(softness, 0.8) * Math.max(18, Math.min(70, lwDevE * 1.05 + 8))}px)`;
     tctx.drawImage(strokeBuf, 0, 0);
     tctx.filter = 'none';
@@ -14101,9 +14318,9 @@ function drawGradientLine(x, y) {
     dabRot = gradientLineAngle;
   }
 
-  /* 渐变线独立笔宽 / 透明度（橡皮仍用 bEraserWidth）
+  /* 渐变线独立笔宽 / 透明度（橡皮与画笔共用同一笔宽）
      —— 笔宽/角度/圆度已在 startPaintStroke 时 roll 过，本帧直接读取缓存 */
-  const bw = Math.max(1, strokeErasing ? cfg.bEraserWidth : gradientLineWidth);
+  const bw = Math.max(1, gradientLineWidth);
   const baseAlpha = Math.max(0.01, Math.min(1, cfg.gradientAlpha));
   const hardness = Math.max(0, Math.min(1, cfg.hardnessGradient));
   const softness = 1 - hardness;
@@ -14466,7 +14683,7 @@ function startPaintStroke(x, y, pressure) {
     _gradShiftConstrain = false;   /* ★ 新笔画开始，Shift 约束默认关闭 */
 
     /* 渐变线在本笔开始时确定一次宽度 / 角度 / 圆度（避免每帧随机闪烁） */
-    gradientLineWidth = strokeErasing ? cfg.bEraserWidth : rollBWidthGradient();
+    gradientLineWidth = rollBWidthGradient();
     let angleDeg = rollBAngleGradient();
     let roundPct = rollBRoundGradient();
     if (!strokeErasing) {
@@ -15107,11 +15324,9 @@ function updateBrushCursor(x, y, e) {
   const erasing = isEraserTool();
   let rawSize;
   if (isPlace) {
-    rawSize = erasing ? cfg.pEraserSize : cfg.pSize;
+    rawSize = cfg.pSize;                      /* 橡皮与画笔同一大小 */
   } else if (cfg.paintMode === 'gradient') {
-    rawSize = erasing ? cfg.bEraserWidth : cfg.gradientWidth;
-  } else if (erasing) {
-    rawSize = cfg.bEraserWidth;
+    rawSize = cfg.gradientWidth;
   } else {
     rawSize = cfg.bWidth;
   }
@@ -17373,11 +17588,6 @@ function canAdjustSize() {
 }
 /* ---- 同步 UI 滑块 ---- */
 function setPSizeValue(v) {
-  if (isEraserTool() && cfg.tool === 'place') {
-    cfg.pEraserSize = v;
-    setRangeDisplay('pSize', v);
-    return;
-  }
   if (cfg.pSizeRangeMode) {
     const rangeW = cfg.pSizeMax - cfg.pSizeMin;
     let newMin = v - rangeW / 2;
@@ -17431,12 +17641,6 @@ function setDodgeBurnSizeValue(v) {
    ── 范围模式：把整个范围的中点移到 v（min/max 一起平移，宽度不变），
       与放置 pSize 的 X 行为一致，同时刷新覆盖条 + 标签 + input.value。 */
 function setBWidthValue(v) {
-  /* 橡皮优先（与 pointermove 里的分流一致） */
-  if (isEraserTool() && cfg.tool === 'paint') {
-    cfg.bEraserWidth = v;
-    return;
-  }
-
   const isGrad = cfg.paintMode === 'gradient';
   const rangeMode = isGrad ? cfg.gradientWidthRangeMode : cfg.bWidthRangeMode;
   const minField  = isGrad ? 'gradientWidthMin' : 'bWidthMin';
@@ -18638,7 +18842,8 @@ function arrayShapeDabAt(g, M, x, y, k) {
     g.globalCompositeOperation = cfg.blend;
     g.globalAlpha = dec.alpha;
     if (blur > 0.2) g.filter = `blur(${blur.toFixed(2)}px)`;
-    g.drawImage(cs.canvas, -cs.w * sc / 2, -cs.h * sc / 2, cs.w * sc, cs.h * sc);
+    g.drawImage(getPlaceShapeCanvas(cs, dec.color),
+                -cs.w * sc / 2, -cs.h * sc / 2, cs.w * sc, cs.h * sc);
     g.filter = 'none';
     g.restore();
     return true;
@@ -18828,7 +19033,7 @@ function arrayBrushDabAt(g, M, x, y, k, alpha, color, opt) {
 }
 
 /* 「线性 / 反向」：沿区域主轴把整块阵列淡出
-   绘画用 paintLinearLine / linearReverse，放置用自己的两个开关 */
+   绘画用 paintLinearLine，放置用自己的两个线性开关；反向各自独立 */
 function applyArrayLinearFade(buf, pts, on, reverse) {
   if (!on) return;
   if (!pts || pts.length < 2) return;
@@ -18973,9 +19178,13 @@ function fillArrayInRegion(poly) {
 
   /* 线性 / 反向：绘画与放置各用自己的一套开关 */
   const placeLinOn = (kind === 'drag') ? cfg.placeLinearDrag : cfg.placeLinearScatter;
-  const linOn  = isScatter ? !!(placeLinOn || cfg.placeLinearReverse)
-                           : !!(cfg.paintLinearLine || cfg.linearReverse);
-  const linRev = isScatter ? !!cfg.placeLinearReverse : !!cfg.linearReverse;
+  const paintLinOn = isLasso ? cfg.paintLinearLasso : cfg.paintLinearLine;
+  /* 线性 = 要不要渐变；反向 = 渐变方向。缺了线性，反向不起作用 */
+  const linOn  = isScatter ? !!placeLinOn : !!paintLinOn;
+  /* 反向同样按来源独立：套索 / 画笔 / 散布 / 拖拽各一份 */
+  const linRev = !!(cfg[isScatter
+    ? (kind === 'drag' ? 'placeDragReverse' : 'placeScatterReverse')
+    : (isLasso ? 'paintLassoReverse' : 'paintLineReverse')]);
 
   /* 先画到 strokeBuf，再走和画笔提交相同的「选区 / 锁定像素」裁剪链 */
   clearStrokeBuf();
@@ -19087,6 +19296,8 @@ cvs.addEventListener('pointerdown', e => {
     if (spaceMode === 'pan' || spaceMode === 'zoom') return;
     if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     if (!canEditActiveLayer()) return;
+    /* ★ 开了自定义画笔却没载入笔头 → 提示并放弃这一次圈选 */
+    if (customBrushMissing()) return;
     e.preventDefault();
     arrayActive = true;
     arrayPointerId = e.pointerId;
@@ -19131,16 +19342,14 @@ cvs.addEventListener('pointerdown', e => {
       sizeAdjustStartValue = cfg.dodgeBurnSize;
       sizeAdjustTarget = 'dodgeBurnSize';
     } else if (cfg.tool === 'place') {
-      if (eraserHeld) { sizeAdjustStartValue = cfg.pEraserSize; sizeAdjustTarget = 'pEraserSize'; }
-      else            { sizeAdjustStartValue = cfg.pSize;       sizeAdjustTarget = 'pSize'; }
+      /* 橡皮与画笔共用 pSize */
+      sizeAdjustStartValue = cfg.pSize;
+      sizeAdjustTarget = 'pSize';
     } else if (cfg.tool === 'liquify') {
       sizeAdjustStartValue = cfg.lqSize;
       sizeAdjustTarget = 'lqSize';
     } else {
-      if (eraserHeld) {
-        sizeAdjustStartValue = cfg.bEraserWidth;
-        sizeAdjustTarget = 'bEraserWidth';
-      } else if (cfg.paintMode === 'gradient') {
+      if (cfg.paintMode === 'gradient') {
         sizeAdjustStartValue = cfg.gradientWidth;
         sizeAdjustTarget = 'gradientWidth';
       } else {
@@ -19414,6 +19623,9 @@ cvs.addEventListener('pointerdown', e => {
     showToast('请点击右上角的「自定义形状」框选载入至少一个形状');
     return;
   }
+
+  /* ★ 画笔：启用自定义却还没载入笔头 → 提示，不进入绘制 */
+  if (customBrushMissing()) return;
 
   if (cfg.tool === 'liquify') {
     lqActive = true;
@@ -21621,10 +21833,7 @@ pSizeCtl = initRangeControl({
     return String(a);
   },
   preProcessInput: v => {
-    if (isEraserTool() && cfg.tool === 'place') {
-      cfg.pEraserSize = v;
-      return true;
-    }
+    /* 橡皮与画笔共用同一大小：不再单独分流 pEraserSize */
     return false;
   }
 });
@@ -21722,39 +21931,23 @@ bWidthCtl = initRangeControl({
   baseId: 'bWidth',
   wrapId: 'bWidthWrap',
   minV: 1, maxV: 120,
-  getMin: () => {
-    if (isEraserTool() && cfg.tool === 'paint') return cfg.bEraserWidth;
-    return cfg.paintMode === 'gradient' ? cfg.gradientWidthMin : cfg.bWidthMin;
-  },
-  getMax: () => {
-    if (isEraserTool() && cfg.tool === 'paint') return cfg.bEraserWidth;
-    return cfg.paintMode === 'gradient' ? cfg.gradientWidthMax : cfg.bWidthMax;
-  },
-  getVal: () => {
-    if (isEraserTool() && cfg.tool === 'paint') return cfg.bEraserWidth;
-    return cfg.paintMode === 'gradient' ? cfg.gradientWidth : cfg.bWidth;
-  },
+  getMin: () => (cfg.paintMode === 'gradient' ? cfg.gradientWidthMin : cfg.bWidthMin),
+  getMax: () => (cfg.paintMode === 'gradient' ? cfg.gradientWidthMax : cfg.bWidthMax),
+  getVal: () => (cfg.paintMode === 'gradient' ? cfg.gradientWidth : cfg.bWidth),
   setMin: v => {
-    if (isEraserTool() && cfg.tool === 'paint') { cfg.bEraserWidth = v; return; }
     if (cfg.paintMode === 'gradient') cfg.gradientWidthMin = v;
     else cfg.bWidthMin = v;
   },
   setMax: v => {
-    if (isEraserTool() && cfg.tool === 'paint') { cfg.bEraserWidth = v; return; }
     if (cfg.paintMode === 'gradient') cfg.gradientWidthMax = v;
     else cfg.bWidthMax = v;
   },
   setVal: v => {
-    if (isEraserTool() && cfg.tool === 'paint') { cfg.bEraserWidth = v; return; }
     if (cfg.paintMode === 'gradient') cfg.gradientWidth = v;
     else cfg.bWidth = v;
   },
-  getMode: () => {
-    if (isEraserTool() && cfg.tool === 'paint') return false;
-    return cfg.paintMode === 'gradient' ? cfg.gradientWidthRangeMode : cfg.bWidthRangeMode;
-  },
+  getMode: () => (cfg.paintMode === 'gradient' ? cfg.gradientWidthRangeMode : cfg.bWidthRangeMode),
   setMode: v => {
-    if (isEraserTool() && cfg.tool === 'paint') return;
     if (cfg.paintMode === 'gradient') cfg.gradientWidthRangeMode = v;
     else cfg.bWidthRangeMode = v;
   },
@@ -21987,7 +22180,9 @@ if (bLinearEl) {
 
 if (bLinearReverseEl) {
   bLinearReverseEl.addEventListener('change', () => {
-    cfg.linearReverse = bLinearReverseEl.checked;
+    /* 画笔 / 套索各自记一份，互不影响 */
+    if (cfg.paintMode === 'lasso') cfg.paintLassoReverse = bLinearReverseEl.checked;
+    else                           cfg.paintLineReverse  = bLinearReverseEl.checked;
   });
 }
 
@@ -22020,7 +22215,9 @@ function syncPlaceLinearUI() {
     pLinearEl.checked = !!cfg.placeLinearScatter;
   }
   if (pLinearReverseEl) {
-    pLinearReverseEl.checked = !!cfg.placeLinearReverse;
+    pLinearReverseEl.checked = (cfg.ctrlMode === 'drag')
+      ? !!cfg.placeDragReverse
+      : !!cfg.placeScatterReverse;
   }
   /* ★ 反向行始终显示，不依赖线性勾选 */
   if (revRow) revRow.hidden = false;
@@ -22040,7 +22237,9 @@ function syncPlaceLinearUI() {
 
   if (pLinearReverseEl) {
     pLinearReverseEl.addEventListener('change', () => {
-      cfg.placeLinearReverse = pLinearReverseEl.checked;
+      /* 散布 / 拖拽各自记一份 */
+      if (cfg.ctrlMode === 'drag') cfg.placeDragReverse = pLinearReverseEl.checked;
+      else                         cfg.placeScatterReverse = pLinearReverseEl.checked;
     });
   }
 })();
@@ -22513,8 +22712,95 @@ collapseBtn.addEventListener('click', () => {
   collapseBtn.textContent = ui.classList.contains('collapsed') ? '+' : '−';
   requestAnimationFrame(() => {
     for (let i = 0; i < CUSTOM_SLOT_COUNT; i++) updateSlotPreview(i);
+    refreshPanelGrab();
   });
 });
+
+/* =========================================================
+   ★ 面板抓手：只贴在面板右边缘那条分割线上，按住上下拖动滚动
+   ── 左侧工具面板 / 右侧图层面板各一条，同一套逻辑
+   ── 拖动距离 ×2.6，比拖滚动条快；内容不超出时自动隐藏
+   ========================================================= */
+const uiBodyEl = ui ? ui.querySelector('.body') : null;
+
+function mountGripDrag(gripEl, scrollEl, hostEl) {
+  if (!gripEl || !scrollEl) return { refresh() {} };
+  let drag = null;
+
+  const scrollable = () => scrollEl.scrollHeight > scrollEl.clientHeight + 2;
+  const refresh = () => { gripEl.classList.toggle('show', scrollable()); };
+
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    hostEl.classList.remove('grabbing');
+    gripEl.classList.remove('grabbing');
+    window.removeEventListener('pointermove', move, true);
+    window.removeEventListener('pointerup', end, true);
+    window.removeEventListener('pointercancel', end, true);
+  };
+
+  const move = e => {
+    if (!drag) return;
+    if (e.pointerType && drag.type && e.pointerType !== drag.type) return;
+    /* 有些数位笔抬笔时只发 buttons=0 的 move，没有 pointerup → 主动收尾 */
+    if (e.buttons === 0) { end(); return; }
+    const dy = e.clientY - drag.lastY;
+    if (!dy) return;
+    drag.lastY = e.clientY;
+    scrollEl.scrollTop -= dy * 2.6;
+    e.preventDefault();
+  };
+
+  const start = e => {
+    if (!scrollable()) return;
+    /* 数位笔的 button 在部分驱动里不是 0，单独放行；鼠标 / 触摸仍只认左键 */
+    if (e.pointerType === 'pen' ? (e.button > 0) : (e.button !== 0)) return;
+    if (drag) end();
+    drag = { id: e.pointerId, type: e.pointerType || 'mouse', lastY: e.clientY };
+    hostEl.classList.add('grabbing');
+    gripEl.classList.add('grabbing');
+    window.addEventListener('pointermove', move, true);
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  gripEl.addEventListener('pointerdown', start);
+  window.addEventListener('resize', refresh);
+  window.addEventListener('blur', () => { if (drag) end(); });
+  /* 内容变化（切工具 / 加图层 / 折叠）时刷新显隐 */
+  let raf = 0;
+  const schedule = () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; refresh(); });
+  };
+  if (window.MutationObserver) {
+    new MutationObserver(schedule).observe(scrollEl, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['hidden', 'class', 'style']
+    });
+  }
+  if (window.ResizeObserver) new ResizeObserver(schedule).observe(scrollEl);
+  requestAnimationFrame(refresh);
+
+  return { refresh, schedule };
+}
+
+const uiGripCtl = mountGripDrag(document.getElementById('uiGrip'), uiBodyEl, uiBodyEl || document.body);
+const layersGripCtl = mountGripDrag(
+  document.getElementById('layersGrip'),
+  document.getElementById('layersList'),
+  document.getElementById('layersPanel')
+);
+
+/* 旧调用点仍用这个名字（折叠按钮 / 布局变化后刷新） */
+function refreshPanelGrab() {
+  if (uiGripCtl) uiGripCtl.refresh();
+  if (layersGripCtl) layersGripCtl.refresh();
+}
 
 /* ---------- 快捷键 ---------- */
 window.addEventListener('keydown', e => {
@@ -23441,8 +23727,8 @@ function getQParamConfig() {
         penSize: true, penAlpha: true,
         linear:  { visible: true, on: !!cfg.paintLinearLine,
                    set: v => { cfg.paintLinearLine = v; } },
-        reverse: { visible: true, on: !!cfg.linearReverse,
-                   set: v => { cfg.linearReverse = v; } }
+        reverse: { visible: true, on: !!cfg.paintLineReverse,
+                   set: v => { cfg.paintLineReverse = v; } }
       };
     }
     if (mode === 'gradient') {
@@ -23480,8 +23766,8 @@ function getQParamConfig() {
       penSize: false, penAlpha: true,
       linear:  { visible: true, on: !!cfg.paintLinearLasso,
                  set: v => { cfg.paintLinearLasso = v; } },
-      reverse: { visible: true, on: !!cfg.linearReverse,
-                 set: v => { cfg.linearReverse = v; } }
+      reverse: { visible: true, on: !!cfg.paintLassoReverse,
+                 set: v => { cfg.paintLassoReverse = v; } }
     };
   }
 
@@ -23511,8 +23797,12 @@ function getQParamConfig() {
                fmt: v => Math.round(v) + '%' },
       penSize: true, penAlpha: true,
       linear:  { visible: true, on: linearOn, set: linearSet },
-      reverse: { visible: true, on: !!cfg.placeLinearReverse,
-                 set: v => { cfg.placeLinearReverse = v; } }
+      reverse: { visible: true,
+                 on: isScatter ? !!cfg.placeScatterReverse : !!cfg.placeDragReverse,
+                 set: v => {
+                   if (cfg.ctrlMode === 'scatter') cfg.placeScatterReverse = v;
+                   else                            cfg.placeDragReverse = v;
+                 } }
     };
   }
 
@@ -24074,11 +24364,13 @@ updateBlurBrushPreview();
             if (bGradRev) bGradRev.checked = !!cfg.gradientReverse;
           } else {
             const bLinearRev = document.getElementById('bLinearReverse');
-            if (bLinearRev) bLinearRev.checked = !!cfg.linearReverse;
+            if (bLinearRev) bLinearRev.checked = (cfg.paintMode === 'lasso')
+              ? !!cfg.paintLassoReverse : !!cfg.paintLineReverse;
           }
         } else if (cfg.tool === 'place') {
           const pLinearRev = document.getElementById('pLinearReverse');
-          if (pLinearRev) pLinearRev.checked = !!cfg.placeLinearReverse;
+          if (pLinearRev) pLinearRev.checked = (cfg.ctrlMode === 'drag')
+            ? !!cfg.placeDragReverse : !!cfg.placeScatterReverse;
         }
       }
     });
