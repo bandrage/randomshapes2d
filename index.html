@@ -335,12 +335,15 @@
   .disabled-section{opacity:.28;pointer-events:none;user-select:none;filter:grayscale(.6);transition:opacity .2s, filter .2s;}
 
   /* 自定义形状槽位：左侧面板内两列排布（minmax(0,1fr) 防止内容把列撑宽） */
-  #customSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  #customSlots, .tex-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
                gap:7px;width:100%;}
+  .tex-slots{margin-top:8px;}
+  .tex-slots[hidden]{display:none;}
   .custom-slot{margin-bottom:0;min-width:0;overflow:hidden;}
   .custom-preview{width:100%;height:58px;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;transition:.15s;}
   .custom-preview:hover{background:rgba(255,255,255,.08);border-color:rgba(110,231,255,.5);}
   .custom-preview.selecting{border-color:#6ee7ff;box-shadow:0 0 0 2px rgba(110,231,255,.3), inset 0 0 12px rgba(110,231,255,.15);background:rgba(110,231,255,.08);}
+  .custom-preview[hidden]{display:none;}
   .custom-preview canvas{max-width:92%;max-height:92%;}
   .custom-empty{color:var(--dim);font-size:10.5px;pointer-events:none;}
   .custom-hint{position:absolute;bottom:2px;right:5px;font-size:9px;color:rgba(255,255,255,.4);pointer-events:none;}
@@ -1710,6 +1713,7 @@
         <button data-v="place" class="on">放置</button>
         <button data-v="paint">绘画</button>
         <button data-v="liquify">液化</button>
+        <button data-v="sharpen">锐化</button>
       </div>
     </section>
 
@@ -1804,6 +1808,45 @@
         <div class="row" id="pLinearReverseRow" hidden title="只把线性渐变的方向反过来（虚 → 实），不单独产生渐变"><span>反向</span><label class="sw"><input id="pLinearReverse" type="checkbox"><span></span></label></div>
       </section>
 
+      <!-- ★ 混色 / 水分：和测试笔刷同一套手感（橡皮模式不参与） -->
+      <section id="placeMixSection">
+        <div class="lbl">混色</div>
+        <div class="row"><span>混色</span><input id="placeMix" type="range" min="0" max="100" value="0"><i id="placeMixVal">0%</i></div>
+        <div class="row"><span>水分</span><input id="placeWater" type="range" min="0" max="100" value="50"><i id="placeWaterVal">50%</i></div>
+        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：拾色范围与跟随速度（越大越像涂抹）</div>
+      </section>
+
+      <!-- ★ 肌理：形状场当作笔迹的镂空模板，形状沿用「形状」列表 + 自定义 -->
+      <section id="placeTexSection">
+        <div class="lbl">肌理</div>
+        <div class="row"><span>形状</span>
+          <select id="placeTexShape">
+            <option value="random">随机</option>
+            <option value="poly">多边形</option>
+            <option value="star">星形</option>
+            <option value="rect">矩形</option>
+            <option value="circle">圆</option>
+            <option value="arc">扇形</option>
+            <option value="line">线</option>
+            <option value="cross">十字</option>
+            <option value="spokes">放射</option>
+            <option value="blob">墨块</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="chips" id="placeTexMode" style="margin-top:6px">
+          <button data-v="line" title="形状只描边：肌理是线网 / 轮廓">线</button>
+          <button data-v="fill" class="on" title="形状填实：肌理是实心斑块">填充</button>
+          <button data-v="mix" title="线 / 填充混在一起，每次掷一次">混合</button>
+        </div>
+        <div class="row"><span>尺寸</span><input id="placeTexSize" type="range" min="6" max="400" value="48"><i id="placeTexSizeVal">48</i></div>
+        <div class="row"><span>线宽</span><input id="placeTexLine" type="range" min="1" max="60" value="6"><i id="placeTexLineVal">6</i></div>
+        <div class="row"><span>浓度</span><input id="placeTexAmount" type="range" min="0" max="100" value="0"><i id="placeTexAmountVal">0%</i></div>
+        <div class="row"><span>密度</span><input id="placeTexDensity" type="range" min="5" max="150" value="60"><i id="placeTexDensityVal">60%</i></div>
+        <div id="placeTexSlots" class="tex-slots" hidden></div>
+        <div class="modeHint">浓度 = 镂空深度（0 关闭）；形状随机位置/大小/旋转，每笔相位不同。线宽 = 描边的粗细（线 / 十字 / 放射 只能描边）；自定义形状 5 个槽位按权重抽</div>
+      </section>
+
       <section id="pModeSection">
         <div class="lbl">绘制模式</div>
         <div class="chips" id="pModes">
@@ -1875,6 +1918,45 @@
 
       </section>
 
+      <!-- ★ 混色 / 水分：和测试笔刷同一套手感（橡皮模式不参与） -->
+      <section id="paintMixSection">
+        <div class="lbl">混色</div>
+        <div class="row"><span>混色</span><input id="paintMix" type="range" min="0" max="100" value="0"><i id="paintMixVal">0%</i></div>
+        <div class="row"><span>水分</span><input id="paintWater" type="range" min="0" max="100" value="50"><i id="paintWaterVal">50%</i></div>
+        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：拾色范围与跟随速度（越大越像涂抹）</div>
+      </section>
+
+      <!-- ★ 肌理：形状场当作笔迹的镂空模板，形状沿用「形状」列表 + 自定义 -->
+      <section id="paintTexSection">
+        <div class="lbl">肌理</div>
+        <div class="row"><span>形状</span>
+          <select id="paintTexShape">
+            <option value="random">随机</option>
+            <option value="poly">多边形</option>
+            <option value="star">星形</option>
+            <option value="rect">矩形</option>
+            <option value="circle">圆</option>
+            <option value="arc">扇形</option>
+            <option value="line">线</option>
+            <option value="cross">十字</option>
+            <option value="spokes">放射</option>
+            <option value="blob">墨块</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="chips" id="paintTexMode" style="margin-top:6px">
+          <button data-v="line" title="形状只描边：肌理是线网 / 轮廓">线</button>
+          <button data-v="fill" class="on" title="形状填实：肌理是实心斑块">填充</button>
+          <button data-v="mix" title="线 / 填充混在一起，每次掷一次">混合</button>
+        </div>
+        <div class="row"><span>尺寸</span><input id="paintTexSize" type="range" min="6" max="400" value="48"><i id="paintTexSizeVal">48</i></div>
+        <div class="row"><span>线宽</span><input id="paintTexLine" type="range" min="1" max="60" value="6"><i id="paintTexLineVal">6</i></div>
+        <div class="row"><span>浓度</span><input id="paintTexAmount" type="range" min="0" max="100" value="0"><i id="paintTexAmountVal">0%</i></div>
+        <div class="row"><span>密度</span><input id="paintTexDensity" type="range" min="5" max="150" value="60"><i id="paintTexDensityVal">60%</i></div>
+        <div id="paintTexSlots" class="tex-slots" hidden></div>
+        <div class="modeHint">浓度 = 镂空深度（0 关闭）；形状随机位置/大小/旋转，每笔相位不同。线宽 = 描边的粗细（线 / 十字 / 放射 只能描边）；自定义形状 5 个槽位按权重抽</div>
+      </section>
+
       <section id="customBrushSection">
         <div class="lbl">自定义画笔</div>
         <div class="modeHint" id="lassoBrushHint" hidden style="margin:-2px 0 6px;">按住 F 才能编辑（供阵列使用）</div>
@@ -1892,6 +1974,20 @@
           <span>启用自定义</span>
           <label class="sw"><input id="useCustomBrush" type="checkbox"><span></span></label>
         </div>
+      </section>
+    </div>
+
+    <!-- ===== 锐化（快捷键 5）：反向过渡 =====
+         涂抹 / 过渡都是让边缘更模糊，这个反过来：反锐化 + alpha 边界台阶化，
+         把柔和的渐变边压成一条清晰边界。 -->
+    <div id="sharpenPanel" hidden>
+      <section>
+        <div class="lbl">锐化（反向过渡）</div>
+        <div class="modeHint" id="shHint">把模糊的过渡边缘压成清晰边界，反复涂抹会越来越硬</div>
+        <div class="row"><span>大小</span><input id="shSize" type="range" min="10" max="300" value="90"><i id="shSizeVal">90</i></div>
+        <div class="row"><span>强度</span><input id="shStrength" type="range" min="5" max="100" value="55"><i id="shStrengthVal">55%</i></div>
+        <div class="row"><span>边界</span><input id="shEdge" type="range" min="0" max="100" value="55"><i id="shEdgeVal">55%</i></div>
+        <div class="row"><span>半径</span><input id="shRadius" type="range" min="2" max="48" value="12"><i id="shRadiusVal">12</i></div>
       </section>
     </div>
 
@@ -2027,6 +2123,7 @@
   <div class="hint-col">
     <div class="hint-group">工具</div>
     <div class="hint-item"><kbd>1 / 2 / 3</kbd><span class="hint-desc">放置 / 绘画 / 液化</span></div>
+    <div class="hint-item"><kbd>5</kbd><span class="hint-desc">锐化</span></div>
     <div class="hint-item"><kbd>E</kbd><span class="hint-desc">橡皮（按住）</span></div>
     <div class="hint-item"><kbd>G</kbd><span class="hint-desc">填充 · 左填 / 右擦</span></div>
     <div class="hint-item"><kbd>S</kbd><span class="hint-desc">套索 / 魔棒</span></div>
@@ -2181,6 +2278,18 @@ bEraserWidth: 16,
   /* ★ 按住 E 轻点：删除同色区域（独立容差 / 连续，不跟填充共用） */
   eTolerance: 8,
   eContiguous: true,
+  /* ★ 锐化（快捷键 5）：反向过渡工具 */
+  shSize: 90, shStrength: 0.55, shEdge: 0.55, shRadius: 12,
+  /* ★ 放置 / 绘画共用：混色 + 水分（和测试笔刷同一套手感） */
+  mixAmount: 0,      // 混色：0 = 纯笔色，1 = 笔一路捡沿途颜色
+  waterAmount: 0.5,  // 水分：携带色向画布色靠拢的速度
+  /* ★ 放置 / 绘画共用：肌理（把形状场叠成笔迹的镂空模板） */
+  texShape: 'random',
+  texMode: 'fill',   // 肌理形状的成形方式：line 线 / fill 填充 / mix 混合
+  texLine: 6,        // 线宽（css px）：描边方式时线的粗细
+  texSize: 48,       // 形状大小（css px）
+  texAmount: 0,      // 浓度：镂空深度（0 = 关闭）
+  texDensity: 0.6,   // 密度：形状疏密
   wandTolerance: 8,
   wandContiguous: true,    // 魔棒：连续（true = 只选接壤区域；false = 全画布同色）
   pressureGain: 0,   // 压力增益（对数空间），0 表示不改变
@@ -11077,11 +11186,12 @@ function clipStrokeBufByLockMask() {
 function getPreviewStrokeBuf(active) {
   const activeMask = getActiveMaskCvs();
   const needLock = active && active.lockPixels && active.lockMask;
+  const needTex = texActive();
 
   /* 先应用线性渐变（需要时） */
   const src = getStrokeBufWithFade();
 
-  if (!activeMask && !needLock) return src;
+  if (!activeMask && !needLock && !needTex) return src;
 
   /* ★ 复用 clippedStrokeCvs，避免每帧新建 */
   if (clippedStrokeCvs.width !== src.width || clippedStrokeCvs.height !== src.height) {
@@ -11093,6 +11203,9 @@ function getPreviewStrokeBuf(active) {
   clippedStrokeCtx.globalAlpha = 1;
   clippedStrokeCtx.clearRect(0, 0, clippedStrokeCvs.width, clippedStrokeCvs.height);
   clippedStrokeCtx.drawImage(src, 0, 0);
+
+  /* ★ 肌理：对副本做镂空 */
+  if (needTex) texApplyToCanvas(clippedStrokeCvs, clippedStrokeCtx);
 
   if (activeMask) {
     clippedStrokeCtx.globalCompositeOperation = 'destination-in';
@@ -11425,6 +11538,13 @@ const CUSTOM_SLOT_COUNT = 5;
 let customShapes  = new Array(CUSTOM_SLOT_COUNT).fill(null);
 let customWeights = [2, 2, 2, 2, 2];
 let selectingSlot = -1;
+
+/* ★ 肌理的自定义形状：同样是 5 个槽位 + 权重（和放置的自定义形状一致） */
+const TEX_SLOT_COUNT = 5;
+let texCustomShapes  = new Array(TEX_SLOT_COUNT).fill(null);   /* { cv, w, h } 遮罩 */
+let texCustomWeights = [2, 2, 2, 2, 2];
+let texCustomVer = 0;
+let selectingTexSlot = -1;
 
 /* 自定义画笔按绘制模式独立存储（线 / 渐变 / 套索各自一份）。
    套索平时不画 dab，它的自定义画笔只在「按住 F 的阵列」里用。 */
@@ -11859,14 +11979,28 @@ function enterBlurBrushSelectionMode() {
   showToast('拖动框选要作为模糊笔头的区域');
 }
 
+/* 肌理的 5 个自定义形状槽位：和放置的自定义形状一样，框选画布内容 */
+function enterTexSlotSelection(idx) {
+  exitSelectionMode();
+  selecting = true;
+  selectingTarget = 'texSlot';
+  selectingSlot = -1;
+  selectingTexSlot = (typeof idx === 'number') ? idx : 0;
+  updateTexSlotSelecting();
+  cvs.style.cursor = 'crosshair';
+  showToast('拖动框选要作为肌理形状的区域（槽位 ' + (selectingTexSlot + 1) + '）');
+}
+
 function exitSelectionMode() {
   if (selectingSlot >= 0 && previewEls[selectingSlot]) {
     previewEls[selectingSlot].classList.remove('selecting');
   }
   if (customBrushPreview) customBrushPreview.classList.remove('selecting');
   if (blurBrushPreview) blurBrushPreview.classList.remove('selecting');
+  if (typeof updateTexSlotSelecting === 'function') updateTexSlotSelecting();
   selecting = false;
   selectingSlot = -1;
+  selectingTexSlot = -1;
   selectingTarget = 'shape';
   isSelDragging = false;
   selPointerId = null;
@@ -12243,7 +12377,8 @@ function updateSelOverlay() {
 function cropShape(left, top, w, h) {
   const isBrush     = (selectingTarget === 'brush');
   const isBlurBrush = (selectingTarget === 'blurBrush');
-  if (!isBrush && !isBlurBrush && selectingSlot < 0) return;
+  const isTexSlot   = (selectingTarget === 'texSlot');
+  if (!isBrush && !isBlurBrush && !isTexSlot && selectingSlot < 0) return;
 
   const sx = Math.round(left * dpr);
   const sy = Math.round(top * dpr);
@@ -12264,7 +12399,22 @@ function cropShape(left, top, w, h) {
   const cx = c.getContext('2d');
   cx.drawImage(baseCvs, cx0, cy0, cw2, ch2, 0, 0, cw2, ch2);
 
-  if (isBrush || isBlurBrush) {
+  if (isTexSlot) {
+    /* 肌理的自定义形状：框里取到的内容转成形状遮罩，存进当前槽位
+       （5 个槽位按权重分布，和放置的自定义形状同一套规则） */
+    const mask = makeShapeMask(c);
+    const slotIdx = selectingTexSlot;
+    if (mask && slotIdx >= 0 && slotIdx < TEX_SLOT_COUNT) {
+      texCustomShapes[slotIdx] = mask;
+      texCustomVer++;
+      TB_FIELD_CACHE.clear();
+      texKey = '';
+      cfg.texShape = 'custom';
+      syncTexShapeUI();
+      updateTexSlotsUI();
+      showToast('已取成肌理形状 ' + (slotIdx + 1) + '（下一笔生效）');
+    }
+  } else if (isBrush || isBlurBrush) {
     /* ★ 只判断「源是否彩色」，用来给新载入的笔头挑一个默认类型：
        ── 彩色源   → 默认「图案」（原样落笔，颜色设置置灰）
        ── 黑白灰 / 剪影 / 线稿 → 默认「纯色」（按灰度算 alpha，颜色可调）
@@ -12593,6 +12743,9 @@ function stampShape(x, y, pressure) {
 
   const ox  = x + rnd(-cfg.pJitter, cfg.pJitter);
   const oy  = y + rnd(-cfg.pJitter, cfg.pJitter);
+
+  /* ★ 混色：形状落点处的底色混进颜色里 */
+  if (!erase && pmMixOn()) dec.color = pmMixColorAt(dec.color, ox, oy, r);
 
   /* 硬度：softR 与形状半径 r 成比例；硬度 100% 时 softR=0 不模糊 */
   const hard = Math.max(0, Math.min(1, cfg.pHardness));
@@ -13337,6 +13490,1498 @@ function drawBrushDab(g, x, y, radius, tint) {
   g.drawImage(brushTintCvs, 0, 0, tw, th, dx, dy, dw, dh);
 }
 
+/* =========================================================
+   测试笔刷（快捷键 4）：渐变混色 + 程序形状肌理
+   =========================================================
+   一根「混色笔」：
+   · 落笔覆盖度按「过渡」羽化 → 两笔不同颜色叠在一起时，交界处自然出现
+     一条光滑的渐变过渡带（不是硬边，也不是噪声孔洞）；
+   · 过渡带上再叠一层「程序形状场」：白 = 把像素完全推向笔色，
+     黑 = 推回底色，128 = 不动。形状来自三族列表
+     （基本几何 / 自然肌理 / 自定义图片），位置 / 尺寸 / 旋转全随机；
+     每个形状都是「遮罩 + 噪声啃边」，所以边界毛糙、浓淡不匀，
+     不是纯硬边剪影 —— 更像颜料天然堆积出来的斑；
+   · 调制强度按 4a(1-a) 加权（a = 覆盖度）→ 只在「半透明」的地方生效，
+     纯色核心和没碰到的底色都不受影响：肌理是长在渐变上的。
+
+   合成直接写 baseCvs，每个 dab 都从「本笔开始前的底色快照」重算，
+   所以反复涂抹同一处不会越涂越实（幂等）。
+   ========================================================= */
+
+function tbRndFactory(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/* =========================================================
+   程序形状 → 遮罩（mask）
+   ---------------------------------------------------------
+   每种形状先在共享暂存画布上画成一张「不透明白 + alpha」的遮罩，
+   再用噪声以 destination-out 啃掉一部分 alpha：
+   边缘变得毛糙、内部出现疏密 —— 于是它不再是硬边剪影，
+   而是像颜料天然堆积出来的斑。
+
+   形状分两族：
+   · 基本（basic）：斑块 / 碎片 / 三角 / 楔形 / 长条 / 水滴
+                   + 圆 / 方 / 六边 / 星形 / 十字 / 菱形 / 胶囊 / 圆环
+   · 自然（natural）：云 / 岩石 / 海浪 / 青苔 / 雾
+                   由多个简单形体叠出来，再被噪声啃边
+
+   场瓦片用两张 alpha 层累积：
+       white = 把覆盖度推向笔色；black = 推回底色
+   最后合成灰度  v = 128 + 127 * (aW - aB)
+   同一处可以被多个形状叠成很实的块，也可以只有一半强度。
+   ========================================================= */
+
+/* ---- 圆角多边形：把每个顶点用二次曲线磨圆（round 0 = 尖角） ---- */
+function tbRoundPoly(pts, round) {
+  const p = new Path2D();
+  const n = pts.length;
+  if (n < 3) return p;
+  const R = Math.max(0, Math.min(0.49, round));
+  if (R < 0.008) {
+    for (let i = 0; i < n; i++) {
+      if (i) p.lineTo(pts[i][0], pts[i][1]);
+      else p.moveTo(pts[i][0], pts[i][1]);
+    }
+    p.closePath();
+    return p;
+  }
+  for (let i = 0; i < n; i++) {
+    const cur = pts[i], prev = pts[(i + n - 1) % n], next = pts[(i + 1) % n];
+    const d1 = Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) || 1;
+    const d2 = Math.hypot(next[0] - cur[0], next[1] - cur[1]) || 1;
+    const d = Math.min(d1, d2) * R;
+    const ax = cur[0] + (prev[0] - cur[0]) / d1 * d;
+    const ay = cur[1] + (prev[1] - cur[1]) / d1 * d;
+    const bx = cur[0] + (next[0] - cur[0]) / d2 * d;
+    const by = cur[1] + (next[1] - cur[1]) / d2 * d;
+    if (i) p.lineTo(ax, ay); else p.moveTo(ax, ay);
+    p.quadraticCurveTo(cur[0], cur[1], bx, by);
+  }
+  p.closePath();
+  return p;
+}
+
+/* ---- 噪声瓦片：可无缝平铺的 fbm 值噪声 ----
+   存成「白色 + alpha = 侵蚀强度」：alpha 越大，destination-out 啃得越狠。
+   通过 n 的曲线先把大部分区域留在近 0（不啃），只让高值区咬进去，
+   这样得到的是「撕开的口子 + 洞」，不是均匀的砂纸感。 */
+let _tbNoiseCv = null;
+let _tbNoiseData = null;   /* 同一张瓦片的像素（当疏密图用） */
+function tbNoiseTile() {
+  if (_tbNoiseCv) return _tbNoiseCv;
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  const img = g.createImageData(N, N);
+  const d = img.data;
+
+  const hash = (x, y, s) => {
+    let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 2246822519);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  };
+  const sm = t => t * t * (3 - 2 * t);
+  const vn = (u, v, per, s) => {
+    const xi = Math.floor(u * per), yi = Math.floor(v * per);
+    const u2 = sm(u * per - xi), v2 = sm(v * per - yi);
+    const x0 = ((xi % per) + per) % per, y0 = ((yi % per) + per) % per;
+    const x1 = (x0 + 1) % per, y1 = (y0 + 1) % per;
+    const a = hash(x0, y0, s), b = hash(x1, y0, s);
+    const c = hash(x0, y1, s), e = hash(x1, y1, s);
+    return (a + (b - a) * u2) * (1 - v2) + (c + (e - c) * u2) * v2;
+  };
+
+  const OCT = [[5, 0.52], [11, 0.26], [23, 0.14], [47, 0.08]];
+  for (let y = 0; y < N; y++) {
+    const v = y / N;
+    for (let x = 0; x < N; x++) {
+      const u = x / N;
+      let n = 0, sum = 0;
+      for (let o = 0; o < OCT.length; o++) {
+        n += vn(u, v, OCT[o][0], OCT[o][0] * 17 + 5) * OCT[o][1];
+        sum += OCT[o][1];
+      }
+      n /= sum;
+      /* 只让高值区咬：0 ~ 0.42 不啃，0.42 ~ 0.86 渐入，再往上啃满 */
+      let e = (n - 0.42) / 0.44;
+      e = e < 0 ? 0 : (e > 1 ? 1 : e);
+      e = e * e * (3 - 2 * e);
+      const i4 = (y * N + x) * 4;
+      d[i4] = 255; d[i4 + 1] = 255; d[i4 + 2] = 255;
+      d[i4 + 3] = Math.round(e * 255);
+    }
+  }
+  g.putImageData(img, 0, 0);
+  _tbNoiseCv = cv;
+  return cv;
+}
+
+/* ---- 自然形状：每个都在原点、半径约 r 的范围里画 ---- */
+function tbDrawCloud(g, r, rnd) {
+  /* 顶部一串大小不一的圆鼓包 + 扁平的云根 → 远看是云，近看是水汽堆 */
+  const n = 5 + ((rnd() * 4) | 0);
+  const span = r * 0.78;
+  g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : (i / (n - 1)) * 2 - 1;
+    const rr = r * (0.26 + rnd() * 0.26) * (1 - Math.abs(t) * 0.22);
+    const cx = t * span * (0.85 + rnd() * 0.3);
+    const cy = -r * 0.10 - Math.abs(t) * r * 0.05 + (rnd() - 0.5) * r * 0.30;
+    g.moveTo(cx + rr, cy);
+    g.arc(cx, cy, rr, 0, TAU);
+  }
+  /* 云根：扁椭圆把下面压平 */
+  g.moveTo(span, r * 0.20);
+  g.ellipse(0, r * 0.20, span * 0.98, r * 0.22, 0, 0, TAU);
+  /* 边缘再补几团小云絮 */
+  for (let i = 0; i < 4; i++) {
+    const a = rnd() * TAU;
+    const d = r * (0.55 + rnd() * 0.35);
+    const rr = r * (0.10 + rnd() * 0.16);
+    g.moveTo(Math.cos(a) * d + rr, Math.sin(a) * d * 0.7);
+    g.arc(Math.cos(a) * d, Math.sin(a) * d * 0.7, rr, 0, TAU);
+  }
+  g.fill();
+}
+
+function tbDrawRock(g, r, rnd) {
+  const n = 6 + ((rnd() * 4) | 0);
+  const pts = [];
+  let a = rnd() * TAU;
+  for (let i = 0; i < n; i++) {
+    a += (TAU / n) * (0.62 + rnd() * 0.72);
+    const rr = r * (0.60 + rnd() * 0.44);
+    pts.push([Math.cos(a) * rr, Math.sin(a) * rr * 0.94]);
+  }
+  g.fill(tbRoundPoly(pts, 0.14 + rnd() * 0.18));
+  /* 裂缝：直接啃掉，于是岩石看起来是几块拼起来的 */
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  g.strokeStyle = 'rgba(0,0,0,1)';
+  const cracks = 2 + ((rnd() * 3) | 0);
+  for (let i = 0; i < cracks; i++) {
+    g.lineWidth = Math.max(0.8, r * (0.03 + rnd() * 0.06));
+    g.globalAlpha = 0.85 + rnd() * 0.15;
+    g.lineCap = 'round';
+    let x = (rnd() - 0.5) * r * 1.1, y = (rnd() - 0.5) * r * 1.1;
+    g.beginPath();
+    g.moveTo(x, y);
+    for (let k = 0; k < 3; k++) {
+      x += (rnd() - 0.5) * r * 0.85;
+      y += (rnd() - 0.5) * r * 0.85;
+      g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  g.restore();
+  g.globalAlpha = 1;
+}
+
+function tbDrawWave(g, r, rnd) {
+  const ph = rnd() * TAU;
+  const amp = r * (0.16 + rnd() * 0.22);
+  const yTop = -r * (0.40 + rnd() * 0.22);
+  const thick = r * (0.52 + rnd() * 0.40);
+  const M = 30;
+  /* taper 让两端收成尖，浪身中间最厚 → 像一道浪脊，而不是一条被裁断的色带 */
+  const taper = t => Math.pow(Math.sin(Math.PI * t), 0.55);
+  const waveY = t => yTop
+    - Math.abs(Math.sin(t * Math.PI * 2.1 + ph)) * amp * taper(t)
+    + Math.sin(t * 8.3 + ph) * r * 0.045 * taper(t);
+  const p = new Path2D();
+  p.moveTo(-r, waveY(0));
+  for (let i = 1; i <= M; i++) p.lineTo(-r + 2 * r * (i / M), waveY(i / M));
+  for (let i = M; i >= 0; i--) {
+    const t = i / M;
+    p.lineTo(-r + 2 * r * t,
+      waveY(t) + thick * (0.35 + 0.65 * taper(t)) + Math.sin(t * 3.1 + ph * 1.7) * thick * 0.14);
+  }
+  p.closePath();
+  g.fill(p);
+  /* 浪花：沿浪峰撒碎点，越多越像白沫 */
+  g.beginPath();
+  for (let i = 0; i < 34; i++) {
+    const t = 0.06 + rnd() * 0.88;
+    const x = -r + 2 * r * t;
+    const y = waveY(t) - rnd() * r * 0.16;
+    const rr = r * (0.012 + rnd() * 0.05) * (0.3 + taper(t));
+    if (rr < 0.6) continue;
+    g.moveTo(x + rr, y);
+    g.arc(x, y, rr, 0, TAU);
+  }
+  g.fill();
+}
+
+function tbDrawMoss(g, r, rnd) {
+  /* 青苔 / 绒毛团：实心软芯 + 一圈大小不一的圆鼓包 + 几根短毛。
+     用圆包而不是三角尖，才不会看着像海胆。 */
+  const core = r * (0.40 + rnd() * 0.16);
+  const p = new Path2D();
+  p.moveTo(core, 0);
+  p.ellipse(0, 0, core, core * 0.88, 0, 0, TAU);
+  g.fill(p);
+
+  const bumps = 12 + ((rnd() * 10) | 0);
+  const q = new Path2D();
+  for (let i = 0; i < bumps; i++) {
+    const a = (i / bumps) * TAU + (rnd() - 0.5) * 0.8;
+    const dist = core * (0.65 + rnd() * 0.75);
+    const rr = r * (0.07 + rnd() * 0.16) * (0.7 + 0.5 * rnd());
+    const x = Math.cos(a) * dist, y = Math.sin(a) * dist * 0.9;
+    q.moveTo(x + rr, y);
+    q.arc(x, y, rr, 0, TAU);
+  }
+  /* 几根短毛：只在最外缘，长度很短 */
+  const hairs = 6 + ((rnd() * 8) | 0);
+  for (let i = 0; i < hairs; i++) {
+    const a = rnd() * TAU;
+    const dist = core * (1.0 + rnd() * 0.35);
+    const x = Math.cos(a) * dist, y = Math.sin(a) * dist * 0.9;
+    const len = r * (0.06 + rnd() * 0.16);
+    const w = r * (0.035 + rnd() * 0.045);
+    const ux = Math.cos(a + (rnd() - 0.5) * 0.6), uy = Math.sin(a + (rnd() - 0.5) * 0.6);
+    q.moveTo(x - uy * w * 0.6, y + ux * w * 0.6);
+    q.lineTo(x + ux * len, y + uy * len);
+    q.lineTo(x + uy * w * 0.6, y - ux * w * 0.6);
+    q.closePath();
+  }
+  g.fill(q);
+}
+
+function tbDrawFog(g, r, rnd) {
+  const blobs = 3 + ((rnd() * 3) | 0);
+  for (let i = 0; i < blobs; i++) {
+    const cx = (rnd() - 0.5) * r * 0.9;
+    const cy = (rnd() - 0.5) * r * 0.7;
+    const rr = r * (0.45 + rnd() * 0.55);
+    const rad = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+    rad.addColorStop(0, 'rgba(255,255,255,0.95)');
+    rad.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+    rad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = rad;
+    g.beginPath();
+    g.arc(cx, cy, rr, 0, TAU);
+    g.fill();
+  }
+  g.fillStyle = '#fff';
+}
+
+/* ---- 单个形状的形体：在已 translate 到中心的上下文里画白色实心 ---- */
+function tbDrawShapeBody(kind, g, r, rnd, customSrc) {
+  g.fillStyle = '#fff';
+
+  if (kind === 'cloud') { tbDrawCloud(g, r, rnd); return; }
+  if (kind === 'rock')  { tbDrawRock(g, r, rnd);  return; }
+  if (kind === 'wave')  { tbDrawWave(g, r, rnd);  return; }
+  if (kind === 'moss')  { tbDrawMoss(g, r, rnd);  return; }
+  if (kind === 'fog')   { tbDrawFog(g, r, rnd);   return; }
+  if (kind === 'custom') {
+    const cs = customSrc;
+    if (!cs) {
+      const q = new Path2D();
+      q.arc(0, 0, r * 0.8, 0, TAU);
+      tbPaintPath(g, q, r);
+      return;
+    }
+    const fit = Math.min((2 * r) / cs.w, (2 * r) / cs.h);
+    const w = cs.w * fit, h = cs.h * fit;
+    g.drawImage(cs.cv, -w / 2, -h / 2, w, h);
+    if (tbLineMode) {
+      /* 图片遮罩没法描边 → 把内部再擦掉一圈，只留轮廓 */
+      const kk = 0.72;
+      const ga = g.globalAlpha;
+      g.globalAlpha = 1;
+      g.globalCompositeOperation = 'destination-out';
+      g.drawImage(cs.cv, -w * kk / 2, -h * kk / 2, w * kk, h * kk);
+      g.globalCompositeOperation = 'source-over';
+      g.globalAlpha = ga;
+    }
+    return;
+  }
+
+  const p = new Path2D();
+  if (kind === 'blob') {
+    const n = 8 + ((rnd() * 4) | 0);
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU;
+      const rr = r * (0.52 + rnd() * 0.48);
+      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    const mx = (pts[n - 1][0] + pts[0][0]) / 2;
+    const my = (pts[n - 1][1] + pts[0][1]) / 2;
+    p.moveTo(mx, my);
+    for (let i = 0; i < n; i++) {
+      const q = pts[i], nx = pts[(i + 1) % n];
+      p.quadraticCurveTo(q[0], q[1], (q[0] + nx[0]) / 2, (q[1] + nx[1]) / 2);
+    }
+    p.closePath();
+  } else if (kind === 'shard') {
+    const n = 4 + ((rnd() * 3) | 0);
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * TAU + (rnd() - 0.5) * 0.7;
+      const rr = r * (0.30 + rnd() * 0.70);
+      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    tbPaintPath(g, tbRoundPoly(pts, 0.10 + rnd() * 0.14), r);
+    return;
+  } else if (kind === 'tri') {
+    for (let i = 0; i < 3; i++) {
+      const a = -Math.PI / 2 + (i / 3) * TAU + (rnd() - 0.5) * 0.7;
+      const rr = r * (0.66 + rnd() * 0.44);
+      if (i) p.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else p.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    p.closePath();
+  } else if (kind === 'wedge') {
+    const pts = [
+      [r, (rnd() - 0.5) * r * 0.32],
+      [-r * (0.4 + rnd() * 0.25), -r * (0.5 + rnd() * 0.45)],
+      [-r * (0.12 + rnd() * 0.42), r * (0.32 + rnd() * 0.45)]
+    ];
+    tbPaintPath(g, tbRoundPoly(pts, 0.12 + rnd() * 0.16), r);
+    return;
+  } else if (kind === 'sliver') {
+    const len = r * (1.0 + rnd() * 0.6), wid = r * (0.14 + rnd() * 0.26);
+    const bend = (rnd() - 0.5) * wid * 1.2;
+    const pts = [
+      [-len, -wid], [len * 0.92, -wid * 0.4 + bend],
+      [len, wid * 0.5 + bend], [-len * 0.9, wid]
+    ];
+    tbPaintPath(g, tbRoundPoly(pts, 0.42), r);   /* 圆角到接近胶囊 → 不再是硬方块 */
+    return;
+  } else if (kind === 'drop') {
+    const cx = -0.2 * r, rr = r * 0.68;
+    const a0 = -Math.PI * 0.38, a1 = Math.PI * 0.38;
+    p.moveTo(cx + rr * Math.cos(a0), rr * Math.sin(a0));
+    p.arc(cx, 0, rr, a0, a1, true);
+    p.lineTo(r, 0);
+    p.closePath();
+  } else if (kind === 'circle') {
+    const rr = r * (0.72 + rnd() * 0.26);
+    p.arc(0, 0, rr, 0, TAU);
+  } else if (kind === 'square') {
+    const s = r * (0.60 + rnd() * 0.28);
+    const sk = (rnd() - 0.5) * 0.25;
+    const pts = [[-s, -s + sk * s], [s - sk * s, -s], [s, s - sk * s], [-s + sk * s, s]];
+    tbPaintPath(g, tbRoundPoly(pts, 0.22 + rnd() * 0.22), r);
+    return;
+  } else if (kind === 'hex') {
+    const n = 6, rot = rnd() * TAU;
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = rot + (i / n) * TAU;
+      const rr = r * (0.72 + rnd() * 0.24);
+      pts.push([Math.cos(a) * rr, Math.sin(a) * rr]);
+    }
+    tbPaintPath(g, tbRoundPoly(pts, 0.12 + rnd() * 0.16), r);
+    return;
+  } else if (kind === 'star') {
+    const n = 5, R = r * (0.86 + rnd() * 0.2), r2 = R * (0.38 + rnd() * 0.2);
+    const rot = rnd() * TAU;
+    for (let i = 0; i < n * 2; i++) {
+      const a = rot + (i / (n * 2)) * TAU;
+      const rr = (i & 1) ? r2 : R;
+      if (i) p.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      else p.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+    }
+    p.closePath();
+  } else if (kind === 'cross') {
+    const t = r * (0.22 + rnd() * 0.14);
+    const R = r * (0.78 + rnd() * 0.24);
+    const pts = [
+      [-t, -R], [t, -R], [t, -t], [R, -t], [R, t], [t, t],
+      [t, R], [-t, R], [-t, t], [-R, t], [-R, -t], [-t, -t]
+    ];
+    tbPaintPath(g, tbRoundPoly(pts, 0.11 + rnd() * 0.13), r);
+    return;
+  } else if (kind === 'diamond') {
+    const w = r * (0.55 + rnd() * 0.35), h = r * (0.85 + rnd() * 0.4);
+    const pts = [[0, -h], [w, 0], [0, h], [-w, 0]];
+    tbPaintPath(g, tbRoundPoly(pts, 0.10 + rnd() * 0.16), r);
+    return;
+  } else if (kind === 'capsule') {
+    const len = r * (0.75 + rnd() * 0.4), wid = r * (0.20 + rnd() * 0.22);
+    const pts = [[-len, -wid], [len, -wid], [len, wid], [-len, wid]];
+    tbPaintPath(g, tbRoundPoly(pts, 0.49), r);
+    return;
+  } else if (kind === 'ring') {
+    const ro = r * (0.78 + rnd() * 0.2);
+    const ri = ro * (0.40 + rnd() * 0.3);
+    p.arc(0, 0, ro, 0, TAU);
+    p.moveTo(ri, 0);
+    p.arc(0, 0, ri, 0, TAU, true);
+    tbPaintPath(g, p, r);
+    return;
+  } else if (kind === 'sector') {
+    /* 扇形：一个饼块 */
+    const a0 = rnd() * TAU;
+    const span = 0.55 + rnd() * 1.5;
+    const rr = r * (0.80 + rnd() * 0.25);
+    p.moveTo(0, 0);
+    p.arc(0, 0, rr, a0, a0 + span);
+    p.closePath();
+  } else if (kind === 'spokes') {
+    /* 放射：一圈由内向外变细的条 */
+    const n = 5 + ((rnd() * 5) | 0);
+    const a0 = rnd() * TAU;
+    const w = r * (0.07 + rnd() * 0.06);
+    const R = r * (0.72 + rnd() * 0.28);
+    for (let i = 0; i < n; i++) {
+      const a = a0 + (i / n) * TAU + (rnd() - 0.5) * 0.18;
+      const ux = Math.cos(a), uy = Math.sin(a);
+      const px = -uy, py = ux;
+      const r0 = r * (0.12 + rnd() * 0.20);
+      p.moveTo(ux * r0 - px * w, uy * r0 - py * w);
+      p.lineTo(ux * R * 0.98 - px * w * 0.25, uy * R * 0.98 - py * w * 0.25);
+      p.lineTo(ux * R, uy * R);
+      p.lineTo(ux * R * 0.98 + px * w * 0.25, uy * R * 0.98 + py * w * 0.25);
+      p.lineTo(ux * r0 + px * w, uy * r0 + py * w);
+      p.closePath();
+    }
+  } else {
+    const rr = r * (0.55 + rnd() * 0.45);
+    p.arc(0, 0, rr, 0, TAU);
+  }
+  tbPaintPath(g, p, r);
+}
+
+/* ---- 形状遮罩：画形体 → 噪声啃边 → 返回共享暂存画布 ---- */
+const _tbMaskCv = { cv: null };
+const TB_BASIC = ['blob', 'shard', 'tri', 'wedge', 'sliver', 'drop',
+                  'circle', 'square', 'hex', 'star', 'cross', 'diamond',
+                  'capsule', 'ring', 'sector', 'spokes'];
+const TB_NAT   = ['cloud', 'rock', 'wave', 'moss', 'fog'];
+const TB_KINDS = TB_BASIC.concat(TB_NAT);   /* 'random' 从这里抽 */
+
+/* 线模式：形状只描边，不填实。描边宽度按形状半径走，
+   于是大形状的轮廓粗、小形状的轮廓细，铺开更像刻出来的线网。 */
+let tbLineMode = false;
+let tbLineWidthPx = 0;   /* > 0 时用绝对线宽（device px），否则按形状半径给比例线宽 */
+function tbPaintPath(g, path, r) {
+  if (!tbLineMode) { g.fill(path); return; }
+  g.save();
+  g.strokeStyle = '#fff';
+  g.lineJoin = 'round';
+  g.lineCap = 'round';
+  g.lineWidth = tbLineWidthPx > 0 ? tbLineWidthPx : Math.max(1.2, r * 0.22);
+  g.stroke(path);
+  g.restore();
+}
+
+function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode) {
+  let c = _tbMaskCv.cv;
+  if (!c) {
+    c = document.createElement('canvas');
+    _tbMaskCv.cv = c;
+    _tbMaskCv.size = 0;
+  }
+  /* 'p:xxx' = 用「放置」那套形状路径（线 / 十字 / 放射 … 全部） */
+  const placeType = (typeof kind === 'string' && kind.indexOf('p:') === 0) ? kind.slice(2) : null;
+  const isNat = !placeType && TB_NAT.indexOf(kind) >= 0;
+  /* 形状外接尺寸：自然形状会甩出 r 之外（云絮、浪花、草叶），留足余量别被画布裁掉；
+     放置的线/十字最长到 1.4r，描边还要再往外半个线宽 */
+  const sizeMul = (kind === 'cloud' || kind === 'moss' || kind === 'wave') ? 3.4
+                : placeType ? 3.0
+                : (isNat ? 3.0 : 2.6);
+  const rawFoot = Math.max(10, Math.ceil(rPx * sizeMul));
+  /* 超大形状按比例缩小再画，由调用方放大回去 ——
+     否则一个形状就得开一张上千像素见方的画布，一笔下来几十张，直接卡住 */
+  const kk = rawFoot > 700 ? 700 / rawFoot : 1;
+  const rr = rPx * kk;
+  const foot = Math.max(10, Math.ceil(rawFoot * kk));
+  /* 尺寸对齐到 32 的倍数：同一笔里绝大多数形状落在同几档，
+     于是画布不用每个形状都重新分配（resize 才是真正的开销） */
+  const s = Math.max(32, Math.ceil(foot / 32) * 32);
+  if (_tbMaskCv.size !== s) {
+    c.width = s; c.height = s;
+    _tbMaskCv.size = s;
+  } else {
+    const gc = c.getContext('2d');
+    gc.setTransform(1, 0, 0, 1, 0, 0);
+    gc.globalCompositeOperation = 'source-over';
+    gc.globalAlpha = 1;
+    gc.clearRect(0, 0, s, s);
+  }
+  const g = c.getContext('2d');
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalCompositeOperation = 'source-over';
+  g.globalAlpha = 1;
+
+  /* 强度：几何形状可以推得很实，自然形状略淡；再乘一个随机量 →
+     有的斑推到底、有的只推一半，叠起来才有「积累」的层次 */
+  const base0 = (kind === 'fog') ? 0.66 : (isNat ? 0.88 : 0.97);
+  const strength = base0 * (0.58 + rnd() * 0.42);
+
+  g.save();
+  g.translate(s / 2, s / 2);
+  g.globalAlpha = strength;
+  tbLineMode = (drawMode === 'line');
+  if (placeType) {
+    /* 放置的形状：单位路径按 r 缩放后直接用；线 / 十字 / 放射只有描边才画得出来 */
+    if (STROKE_ONLY && STROKE_ONLY.has(placeType)) tbLineMode = true;
+    tbLineWidthPx = Math.max(1, (cfg.texLine || 6) * dpr);
+    const unit = buildUnitPath(placeType);
+    const scaled = new Path2D();
+    let okPath = true;
+    try {
+      scaled.addPath(unit, new DOMMatrix().scaleSelf(rr, rr));
+    } catch (e) {
+      okPath = false;
+    }
+    if (okPath) {
+      tbPaintPath(g, scaled, rr);
+    } else {
+      /* 极老的浏览器没有 Path2D.addPath → 退成一个圆，至少还有肌理 */
+      const q = new Path2D();
+      q.arc(0, 0, rr * 0.8, 0, TAU);
+      tbPaintPath(g, q, rr);
+    }
+    tbLineWidthPx = 0;
+  } else {
+    /* 自然形状是一堆叠加的面，描边会变成一圈泡泡 → 线模式退成斑块 */
+    if (tbLineMode && TB_NAT.indexOf(kind) >= 0) kind = 'blob';
+    tbDrawShapeBody(kind, g, rr, rnd, customSrc);
+  }
+  tbLineMode = false;
+  g.restore();
+  c.__up = 1 / kk;   /* 调用方要按这个倍数放大回去 */
+
+  /* 方向性渐隐：整个斑块沿一个随机方向从实到虚。
+     少了这一步，每个斑都是一块「均匀贴片」；有了它才有颜料厚薄的变化。 */
+  if (strength > 0.02) {
+    const ang = rnd() * TAU;
+    const dx = Math.cos(ang) * foot * 0.5, dy = Math.sin(ang) * foot * 0.5;
+    const lg = g.createLinearGradient(s / 2 - dx, s / 2 - dy, s / 2 + dx, s / 2 + dy);
+    lg.addColorStop(0, 'rgba(0,0,0,1)');
+    lg.addColorStop(0.55, 'rgba(0,0,0,0.92)');
+    lg.addColorStop(1, 'rgba(0,0,0,' + (0.30 + rnd() * 0.32).toFixed(3) + ')');
+    g.globalCompositeOperation = 'destination-in';
+    g.globalAlpha = 1;
+    g.fillStyle = lg;
+    g.fillRect(s / 2 - foot * 0.62, s / 2 - foot * 0.62, foot * 1.24, foot * 1.24);
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  /* 噪声啃边：几何形状只轻微破一下（保留可辨认的形），自然形状啃得狠 */
+  const e = Math.max(0, Math.min(1, edge)) * (isNat ? 0.85 : 0.62);
+  if (e > 0.004) {
+    const nz = tbNoiseTile();
+    /* 只在形状实际占据的范围里啃（画布为了省 resize 会多留白，白的地方没 alpha） */
+    const fw = Math.min(s, foot);
+    g.globalCompositeOperation = 'destination-out';
+    g.imageSmoothingEnabled = false;
+    /* 大尺度：撕开边界 + 啃出洞 */
+    g.globalAlpha = e;
+    const sw = 96 + ((rnd() * 130) | 0);
+    const sx = (rnd() * (256 - sw)) | 0, sy = (rnd() * (256 - sw)) | 0;
+    g.drawImage(nz, sx, sy, sw, sw, -fw * 0.1, -fw * 0.1, fw * 1.2, fw * 1.2);
+    /* 小尺度：内部颗粒，避免整块死板 */
+    g.globalAlpha = 0.10 + 0.16 * e;
+    const sw2 = 40 + ((rnd() * 70) | 0);
+    const sx2 = (rnd() * (256 - sw2)) | 0, sy2 = (rnd() * (256 - sw2)) | 0;
+    g.drawImage(nz, sx2, sy2, sw2, sw2, 0, 0, fw, fw);
+    g.imageSmoothingEnabled = true;
+    g.globalCompositeOperation = 'source-over';
+    g.globalAlpha = 1;
+  }
+  return c;
+}
+
+/* ---- 形状场瓦片：白层 / 黑层 alpha 累积 → 灰度 ---- */
+const TB_FIELD_T = 512;
+const TB_FIELD_CACHE = new Map();
+
+/* ---- 形状遮罩：把一块画布转成「白色 + alpha」的形状遮罩 ----
+   规则和「纯色笔头」一致：alpha = 源 alpha × (1 - 亮度)，
+   白 / 透明处 → 空，深色处 → 实心（白底素材直接框进来就能用）。 */
+function makeShapeMask(srcCvs) {
+  const w = srcCvs.width, h = srcCvs.height;
+  if (!w || !h) return null;
+  const MAXD = 320;
+  const k = Math.min(1, MAXD / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * k));
+  const ch = Math.max(1, Math.round(h * k));
+  const cv = document.createElement('canvas');
+  cv.width = cw; cv.height = ch;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  g.clearRect(0, 0, cw, ch);
+  g.drawImage(srcCvs, 0, 0, cw, ch);
+  let id;
+  try { id = g.getImageData(0, 0, cw, ch); } catch (e) { return null; }
+  const d = id.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const lum = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    d[i] = d[i + 1] = d[i + 2] = 255;
+    d[i + 3] = Math.round(d[i + 3] * (1 - lum / 255));
+  }
+  g.putImageData(id, 0, 0);
+  return { cv, w: cw, h: ch };
+}
+
+/* =========================================================
+   ★ 肌理的自定义形状：5 个槽位 + 权重（和放置的自定义形状一套规则）
+   ── 形状场里每个格子按权重随机取一个槽位，于是几种形状按比例混在一起；
+   ── 权重总和 10，改一个就把别的可用额度压下去（不会把总和顶爆）。
+   ========================================================= */
+function texCustomSignature() {
+  let s = '';
+  for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+    s += (texCustomShapes[i] ? '1' : '0') + ':' + texCustomWeights[i] + ',';
+  }
+  return s + '@' + texCustomVer;
+}
+
+function pickTexCustomShape(rnd) {
+  const pick = (typeof rnd === 'function') ? rnd : Math.random;
+  const idx = [];
+  let total = 0;
+  for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+    if (texCustomShapes[i] && texCustomWeights[i] > 0) { idx.push(i); total += texCustomWeights[i]; }
+  }
+  if (!total) {
+    for (let i = 0; i < TEX_SLOT_COUNT; i++) if (texCustomShapes[i]) return texCustomShapes[i];
+    return null;
+  }
+  let r = pick() * total;
+  for (let j = 0; j < idx.length; j++) {
+    r -= texCustomWeights[idx[j]];
+    if (r <= 0) return texCustomShapes[idx[j]];
+  }
+  return texCustomShapes[idx[idx.length - 1]];
+}
+
+function clearTexCustomSlot(idx) {
+  if (idx < 0 || idx >= TEX_SLOT_COUNT) return;
+  const had = !!texCustomShapes[idx];
+  texCustomShapes[idx] = null;
+  texCustomVer++;
+  TB_FIELD_CACHE.clear();
+  texKey = '';
+  updateTexSlotsUI();
+  showToast(had ? ('已清除肌理形状槽位 ' + (idx + 1)) : ('槽位 ' + (idx + 1) + ' 是空的'));
+}
+
+/* ---- 槽位 UI：放置 / 绘画两个面板各一份，数值与高亮互相镜像 ---- */
+const texSlotEls = {
+  place: { prev: [], w: [], wv: [] },
+  paint: { prev: [], w: [], wv: [] }
+};
+
+function buildTexSlotsUI() {
+  ['place', 'paint'].forEach(side => {
+    const box = document.getElementById(side + 'TexSlots');
+    if (!box) return;
+    box.innerHTML = '';
+    const rec = texSlotEls[side];
+    rec.prev = []; rec.w = []; rec.wv = [];
+    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'custom-slot';
+
+      const preview = document.createElement('div');
+      preview.className = 'custom-preview';
+      preview.dataset.idx = String(i);
+      preview.addEventListener('click', () => {
+        if (selecting && selectingTarget === 'texSlot' && selectingTexSlot === i) exitSelectionMode();
+        else enterTexSlotSelection(i);
+      });
+      preview.addEventListener('dblclick', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearTexCustomSlot(i);
+      });
+      rec.prev[i] = preview;
+
+      const weightRow = document.createElement('div');
+      weightRow.className = 'custom-weight';
+      const range = document.createElement('input');
+      range.type = 'range';
+      range.min = '0'; range.max = '10'; range.step = '1';
+      range.value = String(texCustomWeights[i]);
+      range.addEventListener('input', () => onTexWeightChange(i, parseInt(range.value, 10)));
+      const val = document.createElement('i');
+      val.textContent = String(texCustomWeights[i]);
+      rec.w[i] = range;
+      rec.wv[i] = val;
+      weightRow.appendChild(range);
+      weightRow.appendChild(val);
+
+      slot.appendChild(preview);
+      slot.appendChild(weightRow);
+      box.appendChild(slot);
+    }
+  });
+  updateTexSlotsUI();
+}
+
+function onTexWeightChange(idx, newVal) {
+  let otherSum = 0;
+  for (let j = 0; j < TEX_SLOT_COUNT; j++) {
+    if (j !== idx) otherSum += texCustomWeights[j];
+  }
+  const maxAllowed = Math.max(0, 10 - otherSum);
+  const finalVal = Math.max(0, Math.min(newVal, maxAllowed));
+  texCustomWeights[idx] = finalVal;
+  ['place', 'paint'].forEach(side => {
+    const rec = texSlotEls[side];
+    if (rec.w[idx]) rec.w[idx].value = String(finalVal);
+    if (rec.wv[idx]) rec.wv[idx].textContent = String(finalVal);
+  });
+  texCustomVer++;
+  TB_FIELD_CACHE.clear();
+  texKey = '';
+}
+
+function updateTexSlotSelecting() {
+  ['place', 'paint'].forEach(side => {
+    const rec = texSlotEls[side];
+    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+      const el = rec.prev[i];
+      if (!el) continue;
+      el.classList.toggle('selecting',
+        selecting && selectingTarget === 'texSlot' && selectingTexSlot === i);
+    }
+  });
+}
+
+function updateTexSlotsUI() {
+  const on = (cfg.texShape === 'custom');
+  ['place', 'paint'].forEach(side => {
+    const box = document.getElementById(side + 'TexSlots');
+    if (box) box.hidden = !on;
+    const rec = texSlotEls[side];
+    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+      const el = rec.prev[i];
+      if (!el) continue;
+      el.innerHTML = '';
+      const sh = texCustomShapes[i];
+      if (!sh) {
+        const d = document.createElement('div');
+        d.className = 'custom-empty';
+        d.textContent = '点击框选';
+        el.appendChild(d);
+      } else {
+        const c = document.createElement('canvas');
+        c.width = sh.w;
+        c.height = sh.h;
+        c.getContext('2d').drawImage(sh.cv, 0, 0);
+        el.appendChild(c);
+      }
+      if (rec.w[i]) rec.w[i].value = String(texCustomWeights[i]);
+      if (rec.wv[i]) rec.wv[i].textContent = String(texCustomWeights[i]);
+    }
+  });
+  updateTexSlotSelecting();
+}
+
+/* 形状下拉 / 面板状态同步（两个面板一起改） */
+function syncTexShapeUI() {
+  ['placeTexShape', 'paintTexShape'].forEach(id => {
+    const s = document.getElementById(id);
+    if (s && s.value !== cfg.texShape) s.value = cfg.texShape;
+  });
+  updateTexSlotsUI();
+}
+
+function tbGetField(shapeKey, sizeCss, density, variant, opt) {
+  opt = opt || {};
+  const edge = 0.45;   /* 遮罩边缘的噪声侵蚀程度（原来由测试笔刷的「破边」控制） */
+  const drawMode = (opt.mode === 'line' || opt.mode === 'mix') ? opt.mode : 'fill';
+  /* 缓存 key 里带上「成形方式」和自定义形状的签名：换模式 / 换槽位立即重建 */
+  const key = shapeKey + '|' + Math.round(sizeCss) + '|' + Math.round(density * 20) + '|' +
+              variant + '|' + Math.round(edge * 20) + '|' + drawMode + '|' +
+              Math.round((cfg.texLine || 0) * 10) + '|' + (opt.sig || '');
+  let rec = TB_FIELD_CACHE.get(key);
+  if (rec) return rec;
+
+  /* 尺寸这么一大，512 的瓦片里只装得下一两个形状，平铺重复会很明显 */
+  const T = (sizeCss * dpr >= 120) ? 1024 : TB_FIELD_T;
+  const cW = document.createElement('canvas'); cW.width = cW.height = T;
+  const cB = document.createElement('canvas'); cB.width = cB.height = T;
+  const gW = cW.getContext('2d', { willReadFrequently: true });
+  const gB = cB.getContext('2d', { willReadFrequently: true });
+
+  const rnd = tbRndFactory(0x9E3779B1 ^ (variant * 2654435761) ^
+                           (Math.round(sizeCss) * 7919) ^
+                           (Math.round(density * 1000) * 104729));
+  const baseR = Math.max(2.5, sizeCss * dpr * 0.5);
+  /* 密度 > 100% 时每格叠两层（100% = 每格一个，150% = 平均每格 1.5 个） */
+  const dens  = Math.max(0.04, Math.min(1.5, density));
+  const layers = dens > 1.0001 ? 2 : 1;
+  const densL  = dens > 1.0001 ? dens * 0.5 : dens;
+  /* 格子间距：平时 ≈ 1.55R（形状刚好挨上）；密度往 150% 推时收到 1.15R
+     —— 格子比形状直径还小，形状就会一层压一层地叠住。
+     （注意不能用「固定像素封顶」来做重叠：那会让大尺寸下形状数量爆炸，
+       建一次场要几秒。） */
+  const sF   = 1.55 - 0.40 * Math.min(1, Math.max(0, (dens - 0.8) / 0.7));
+  const step = Math.max(4, baseR * sF);
+  /* 格子数封顶：尺寸很小 + 密度拉满时，格子会碎到上万个 → 建一次场要好几秒。
+     封顶后这些极端组合退化成「小颗粒稀一点」，不影响正常尺寸。 */
+  const cols = Math.max(2, Math.min(40, Math.round(T / step)));
+  const cell = T / cols;
+
+  /* 疏密图：用噪声瓦片的 alpha 当「这里该不该长」的低频权重，
+     于是形状会结团（有的地方堆得很实，有的地方留空）——
+     这才是自然堆积的样子，而不是均匀撒点。 */
+  const nzTile = tbNoiseTile();
+  let densMap = _tbNoiseData;
+  if (!densMap) {
+    try { densMap = nzTile.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, 256, 256).data; } catch (e) { densMap = null; }
+    _tbNoiseData = densMap;
+  }
+
+  for (let gy = 0; gy < cols; gy++) {
+    for (let gx = 0; gx < cols; gx++) {
+      let acc = dens;
+      if (densMap) {
+        const mu = ((gx * 256 / cols) | 0) & 255, mv = ((gy * 256 / cols) | 0) & 255;
+        const nm = densMap[(mv * 256 + mu) * 4 + 3] / 255;   /* 0..1，越大越容易被啃 */
+        acc = densL * (0.45 + 1.35 * nm);
+        if (acc > 1) acc = 1;
+      } else {
+        acc = densL;
+      }
+      for (let L = 0; L < layers; L++) {
+        if (rnd() > acc) continue;
+        /* 第二层的抖动范围放大，落点偏到邻格去 → 和第一层错开叠在一起，
+           而不是两层几乎重合（重合只会变实，不会变有层次） */
+        const jit = cell * (L === 0 ? 0.9 : 1.8);
+        const cx = (gx + 0.5) * cell + (rnd() - 0.5) * jit;
+        const cy = (gy + 0.5) * cell + (rnd() - 0.5) * jit;
+        const r   = baseR * (0.55 + rnd() * 0.9);
+        const rot = rnd() * TAU;
+        let kind = shapeKey;
+        let cs = null;
+        if (shapeKey === 'custom') {
+          /* 自定义形状不在随机池里，单独处理：5 个槽位按权重随机取一个
+             （一个都没载入就退回墨块） */
+          cs = opt.pick ? opt.pick(rnd) : null;
+          kind = cs ? 'custom' : 'p:blob';
+        } else if (shapeKey === 'random') {
+          /* 随机 = 放置的形状全家桶里抽一个 */
+          kind = 'p:' + SHAPE_KEYS[(rnd() * SHAPE_KEYS.length) | 0];
+        } else if (SHAPE_KEYS.indexOf(shapeKey) >= 0) {
+          /* ★ 放置里的形状（线 / 十字 / 放射 / 扇形 …）全部可用 */
+          kind = 'p:' + shapeKey;
+        } else if (shapeKey === 'natural' || TB_KINDS.indexOf(shapeKey) >= 0) {
+          const pool = (shapeKey === 'natural') ? TB_NAT : TB_KINDS;
+          kind = pool[(rnd() * pool.length) | 0];
+        }
+        /* 线模式只取几何形状：自然形状是一堆叠加的面，描边会变成一圈泡泡 */
+        if (drawMode === 'line' && TB_NAT.indexOf(kind) >= 0) kind = 'p:blob';
+
+        /* 混合：每个格子自己掷一次，一半填一半描边 */
+        const dm = (drawMode === 'mix') ? ((rnd() < 0.5) ? 'fill' : 'line') : drawMode;
+        const mask = tbMaskCanvas(kind, r, rnd, edge, cs, dm);
+        const g = (rnd() < 0.5) ? gW : gB;
+        /* 极大尺寸时遮罩是按比例缩小画的，这里放大回原尺寸 */
+        const up = mask.__up || 1;
+        const half = mask.width * up / 2;
+        /* 贴边形状绕四次，平铺后看不出接缝 */
+        for (let ox = -1; ox <= 1; ox++) {
+          const px = cx + ox * T;
+          if (px + half < 0 || px - half > T) continue;
+          for (let oy = -1; oy <= 1; oy++) {
+            const py = cy + oy * T;
+            if (py + half < 0 || py - half > T) continue;
+            g.save();
+            g.translate(px, py);
+            g.rotate(rot);
+            g.drawImage(mask, -half, -half, mask.width * up, mask.height * up);
+            g.restore();
+          }
+        }
+      }
+    }
+  }
+
+  /* 合成为灰度：形状边缘本身就是遮罩的抗锯齿 + 噪声啃过的毛边，
+     不再对整场做模糊 —— 那会把过渡区的肌理糊掉。 */
+  const dW = gW.getImageData(0, 0, T, T).data;
+  const dB = gB.getImageData(0, 0, T, T).data;
+  const img = gW.createImageData(T, T);
+  const d = img.data;
+  for (let i = 0, n = T * T; i < n; i++) {
+    let v = 128 + (127 * (dW[i * 4 + 3] - dB[i * 4 + 3])) / 255;
+    v = v < 0 ? 0 : (v > 255 ? 255 : v);
+    const i4 = i * 4;
+    d[i4] = d[i4 + 1] = d[i4 + 2] = v;
+    d[i4 + 3] = 255;
+  }
+  gW.putImageData(img, 0, 0);
+
+  rec = { cv: cW, data: d, T };
+  if (TB_FIELD_CACHE.size > (T >= 1024 ? 6 : 24)) TB_FIELD_CACHE.delete(TB_FIELD_CACHE.keys().next().value);
+  TB_FIELD_CACHE.set(key, rec);
+  return rec;
+}
+
+/* 测试笔刷用自己面板里的「间距」，其它工具仍用画笔的 */
+function tbSpacingCfg() {
+  return cfg.bSpacing;
+}
+
+/* =========================================================
+   混色 / 水分（放置 · 绘画）
+   =========================================================
+   混色 = 笔头「拾色」，不是把整笔统一糊一层底色（那是模糊）：
+     · 每个 dab 在落点处，从「本笔开始前的底色」取一块颜色（水分越大，
+       取色范围越宽、跟随越快）；
+     · 笔头携带色 ⇄ 取样色 指数靠拢 —— 于是笔一路走过不同颜色，
+       带出来的颜色也跟着变，颜色边界被拖成一条过渡带；
+     · 落笔色 = 笔色 ⇄ 携带色（按「混色」比例），每一下都是半透明地叠上去，
+       反复涂会积色，所以边缘是柔的、没有锯齿。
+   橡皮（按住 E / destination-out）完全不参与。
+   ========================================================= */
+let pmSnapCvs = null;      /* 本笔开始前的底色（拾色来源） */
+let pmSnapCtx = null;
+let pmPick = [0, 0, 0];    /* 笔头携带色：沿路被底色带走 */
+let pmPickInit = false;
+let pmMixReady = false;
+let pmLastX = 0, pmLastY = 0;   /* 上一次拾色的落点（按走过的距离决定拾色速度） */
+let pmHist = [];                /* 最近若干落点：拾色从「笔后方」取，颜色才会被拖着走 */
+
+const pmSampleCvs = document.createElement('canvas');
+pmSampleCvs.width = pmSampleCvs.height = 8;
+const pmSampleCtx = pmSampleCvs.getContext('2d', { willReadFrequently: true });
+
+function pmMixOn() {
+  return (cfg.tool === 'place' || cfg.tool === 'paint') &&
+         !strokeErasing && strokeBlend !== 'destination-out' &&
+         cfg.mixAmount > 0.002;
+}
+
+/* 起笔：快照底色（拾色用它，保证预览 = 提交） */
+function pmBeginStroke() {
+  pmMixReady = false;
+  pmPickInit = false;
+  if (!pmMixOn()) return;
+  const W = baseCvs.width, H = baseCvs.height;
+  if (!pmSnapCvs) {
+    pmSnapCvs = document.createElement('canvas');
+    pmSnapCtx = pmSnapCvs.getContext('2d');
+  }
+  if (pmSnapCvs.width !== W || pmSnapCvs.height !== H) {
+    pmSnapCvs.width = W; pmSnapCvs.height = H;
+  }
+  pmSnapCtx.setTransform(1, 0, 0, 1, 0, 0);
+  pmSnapCtx.globalCompositeOperation = 'source-over';
+  pmSnapCtx.globalAlpha = 1;
+  pmSnapCtx.clearRect(0, 0, W, H);
+  pmSnapCtx.drawImage(baseCvs, 0, 0);
+  pmMixReady = true;
+}
+
+/* hsl(...) / rgb(...) / #hex → [r,g,b] */
+function pmParseRgb(str) {
+  if (typeof str !== 'string') return [0, 0, 0];
+  let m = str.match(/hsl\(\s*([\d.]+)\s+([\d.]+)%\s+([\d.]+)%/);
+  if (m) return hslToRgb(parseFloat(m[1]) / 360, parseFloat(m[2]) / 100, parseFloat(m[3]) / 100);
+  m = str.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+  if (m) return [parseFloat(m[1]) | 0, parseFloat(m[2]) | 0, parseFloat(m[3]) | 0];
+  m = str.match(/^#([0-9a-f]{6})$/i);
+  if (m) { const v = parseInt(m[1], 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; }
+  m = str.match(/^#([0-9a-f]{3})$/i);
+  if (m) {
+    const a = m[1];
+    return [parseInt(a[0] + a[0], 16), parseInt(a[1] + a[1], 16), parseInt(a[2] + a[2], 16)];
+  }
+  return [0, 0, 0];
+}
+
+/* [r,g,b] → hsl(...)：软笔 stamp / 笔色体系都按 hsl 字符串走 */
+function pmRgbToHslStr(c) {
+  const r = Math.max(0, Math.min(255, c[0])) / 255;
+  const g = Math.max(0, Math.min(255, c[1])) / 255;
+  const b = Math.max(0, Math.min(255, c[2])) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const l = (mx + mn) / 2;
+  let h = 0, sat = 0;
+  if (d > 1e-6) {
+    sat = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r)      h = (g - b) / d + (g < b ? 6 : 0);
+    else if (mx === g) h = (b - r) / d + 2;
+    else               h = (r - g) / d + 4;
+    h *= 60;
+  }
+  return 'hsl(' + h.toFixed(1) + ' ' + (sat * 100).toFixed(1) + '% ' + (l * 100).toFixed(1) + '%)';
+}
+
+/* 在落点取一块底色的平均色（8×8 降采样 → 便宜又不会踩到单个像素的锯齿） */
+function pmSampleAt(cssX, cssY, rCss) {
+  if (!pmSnapCvs) return null;
+  const W = pmSnapCvs.width, H = pmSnapCvs.height;
+  const water = Math.max(0, Math.min(1, cfg.waterAmount));
+  /* 水分越大，取色范围越宽 → 颜色被抹得更开 */
+  const rad = Math.max(2, rCss * (0.9 + 2.2 * water)) * dpr;
+  const x0 = Math.round(cssX * dpr - rad), x1 = Math.round(cssX * dpr + rad);
+  const y0 = Math.round(cssY * dpr - rad), y1 = Math.round(cssY * dpr + rad);
+  const cx0 = Math.max(0, x0), cy0 = Math.max(0, y0);
+  const cx1 = Math.min(W, x1), cy1 = Math.min(H, y1);
+  const cw = cx1 - cx0, ch = cy1 - cy0;
+  if (cw < 1 || ch < 1) return null;
+  pmSampleCtx.setTransform(1, 0, 0, 1, 0, 0);
+  pmSampleCtx.globalCompositeOperation = 'copy';
+  pmSampleCtx.globalAlpha = 1;
+  pmSampleCtx.imageSmoothingEnabled = true;
+  pmSampleCtx.clearRect(0, 0, 8, 8);
+  pmSampleCtx.drawImage(pmSnapCvs, cx0, cy0, cw, ch, 0, 0, 8, 8);
+  const d = pmSampleCtx.getImageData(0, 0, 8, 8).data;
+  let r = 0, g = 0, b = 0, sum = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a < 8) continue;                 /* 空处不参与：不会把颜色混成黑 */
+    r += d[i] * a; g += d[i + 1] * a; b += d[i + 2] * a; sum += a;
+  }
+  if (sum < 8) return null;
+  return [r / sum, g / sum, b / sum];
+}
+
+/* 一个 dab 的落笔色：笔色 ⇄ 携带色，携带色沿路被底色带走 */
+function pmMixColorAt(colorStr, cssX, cssY, rCss) {
+  if (!pmMixReady) return colorStr;
+  const mix = Math.max(0, Math.min(1, cfg.mixAmount));
+  const water = Math.max(0, Math.min(1, cfg.waterAmount));
+  const brush = pmParseRgb(colorStr);
+
+  /* 第一下：笔上带的还是笔色（颜料是一点点被底色带走的，不是一落笔就换色）。
+     但拾色要慢（见下面 L），所以笔头是「笔色 → 混色」的缓坡，不会有生硬的色块。 */
+  if (!pmPickInit) {
+    pmPick = [brush[0], brush[1], brush[2]];
+    pmPickInit = true;
+    pmLastX = cssX; pmLastY = cssY;
+    pmHist = [{ x: cssX, y: cssY }];
+    return colorStr;
+  }
+
+  const step = Math.hypot(cssX - pmLastX, cssY - pmLastY);
+  pmLastX = cssX; pmLastY = cssY;
+
+  pmHist.push({ x: cssX, y: cssY });
+  if (pmHist.length > 160) pmHist.shift();
+
+  /* ★ 拾色点落在「笔后方」一小段：
+     ── 这条尾巴随走过的距离从 0 慢慢长到 lagLen，不会一开始就猛地往回跳
+       （以前是「历史不够长就对当前位置取色，够了就突然换成后面的点」→ 会看到一下变色）；
+     ── 尾巴长度随水分变短：水分越大，颜色越贴着笔尖，越像干拖。 */
+  const lagLen = Math.max(1, rCss * (1.6 - 0.9 * water));
+  let sampleAt = pmHist[0];
+  {
+    let acc = 0;
+    for (let i = pmHist.length - 1; i > 0; i--) {
+      acc += Math.hypot(pmHist[i].x - pmHist[i - 1].x, pmHist[i].y - pmHist[i - 1].y);
+      if (acc >= lagLen) { sampleAt = pmHist[i - 1]; break; }
+    }
+  }
+  const sample = pmSampleAt(sampleAt.x, sampleAt.y, rCss);
+
+  if (sample) {
+    /* 拾色速度按「走过的距离」算，而不是按 dab 次数（快慢手一样）：
+       ── L 是「走多远基本换成脚下的颜色」的特征距离：越大越慢、过渡越长；
+       ── 单步再封顶 0.22，保证再快的跳动也不会一下换掉颜色。 */
+    const L = Math.max(4, rCss * (4.6 - 3.2 * water));
+    const k = Math.min(0.20, 1 - Math.exp(-step / L));
+    if (k > 0.001) {
+      pmPick[0] += (sample[0] - pmPick[0]) * k;
+      pmPick[1] += (sample[1] - pmPick[1]) * k;
+      pmPick[2] += (sample[2] - pmPick[2]) * k;
+    }
+  }
+
+  const m = mix * 0.88;   /* 留一点笔色：混到 100% 也还看得出笔下的是什么颜色 */
+  return pmRgbToHslStr([
+    brush[0] + (pmPick[0] - brush[0]) * m,
+    brush[1] + (pmPick[1] - brush[1]) * m,
+    brush[2] + (pmPick[2] - brush[2]) * m
+  ]);
+}
+
+/* =========================================================
+   肌理（放置 · 绘画）：形状场 → 笔迹的镂空模板
+   =========================================================
+   测试笔刷的肌理是「按覆盖度调制笔色 / 底色」；普通笔迹没有底色层，
+   所以这里把同一张形状场当成 alpha 模板：形状在场里是「推回底色」的那一层，
+   就挖成洞，场里是中性 / 推向笔色的地方保持实心。
+   浓度 = 镂空深度（0 = 关闭），尺寸 / 密度 / 形状沿用面板里的设置。
+   模板按瓦片平铺（每笔换一个随机相位 + 90° 旋转），所以形状会重复但不整齐。
+   ========================================================= */
+/* 肌理的形状 = 放置那套形状（统一走 buildUnitPath），这里只是名字对齐 */
+const TEX_SHAPE_MAP = {
+  random: 'random', poly: 'poly', star: 'star', rect: 'rect',
+  circle: 'circle', arc: 'arc', line: 'line', cross: 'cross',
+  spokes: 'spokes', blob: 'blob', custom: 'custom'
+};
+let texTile = null, texKey = '';
+let texOffX = 0, texOffY = 0, texRot = 0;
+
+function texActive() {
+  if (cfg.texAmount <= 0.002) return false;
+  if (strokeErasing) return false;
+  if (strokeBlend === 'destination-out') return false;
+  return (cfg.tool === 'place' || cfg.tool === 'paint');
+}
+
+function texBuildTile() {
+  const mode = (cfg.texMode === 'line' || cfg.texMode === 'mix') ? cfg.texMode : 'fill';
+  const sig = texCustomSignature();
+  const key = cfg.texShape + '|' + Math.round(cfg.texSize) + '|' +
+              Math.round(cfg.texDensity * 100) + '|' +
+              Math.round(cfg.texAmount * 100) + '|' + mode + '|' +
+              Math.round((cfg.texLine || 0) * 10) + '|' + sig;
+  if (texTile && texKey === key) return texTile;
+  const sk = TEX_SHAPE_MAP[cfg.texShape] || 'random';
+  const f = tbGetField(sk, cfg.texSize, cfg.texDensity, 0, {
+    mode: mode,
+    sig: sig,
+    pick: pickTexCustomShape
+  });
+  const T = f.T;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = T;
+  const g = cv.getContext('2d');
+  const img = g.createImageData(T, T);
+  const d = img.data, src = f.data;
+  const amt = Math.max(0, Math.min(1, cfg.texAmount));
+  for (let i = 0, n = T * T; i < n; i++) {
+    const v = (src[i * 4] - 128) / 127;      /* -1（推回底色）..+1（推向笔色） */
+    let m = 1 + v * amt;                     /* 只有「推回底色」的形状挖洞 */
+    if (m < 0) m = 0; else if (m > 1) m = 1;
+    const i4 = i * 4;
+    d[i4] = d[i4 + 1] = d[i4 + 2] = 255;
+    d[i4 + 3] = m * 255;
+  }
+  g.putImageData(img, 0, 0);
+  texTile = cv;
+  texKey = key;
+  return cv;
+}
+
+/* 起笔：换一个相位（平移 + 90° 旋转），同一笔的纹理不会跳 */
+function texBeginStroke() {
+  if (!texActive()) return;
+  texOffX = (Math.random() * 512) | 0;
+  texOffY = (Math.random() * 512) | 0;
+  texRot = ((Math.random() * 4) | 0) * 90;
+}
+
+/* 把模板乘进一张笔迹缓冲的 alpha */
+function texApplyToCanvas(cvs, ctx) {
+  if (!texActive()) return;
+  const tile = texBuildTile();
+  const pat = ctx.createPattern(tile, 'repeat');
+  if (!pat) return;
+  try {
+    const m = new DOMMatrix();
+    m.translateSelf(texOffX, texOffY);
+    if (texRot) m.rotateSelf(texRot);
+    pat.setTransform(m);
+  } catch (e) {}
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.globalAlpha = 1;
+  ctx.filter = 'none';
+  ctx.fillStyle = pat;
+  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.restore();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+/* ★ 灰度笔头（锐化的遮罩累加用）：白底 + 黑芯的径向渐变，darken 叠起来取最大值 */
+const _tbStamp = { key: '', canvas: null, sizeCss: 0 };
+
+function tbGrayStamp(radiusCss, hardness) {
+  const rq = Math.max(0.5, Math.round(radiusCss * 2) / 2);
+  const key = rq + '|' + hardness.toFixed(3) + '|' + dpr;
+  if (_tbStamp.key === key) return _tbStamp;
+
+  const soft = Math.max(0, Math.min(1, 1 - hardness));
+  const radiusPx = Math.max(1 * dpr, rq * (1 + 0.45 * soft) * dpr);
+  const corePx   = rq * hardness * dpr;
+  const hFrac    = Math.max(0, Math.min(0.985, corePx / radiusPx));
+  const pad = 2;
+  const sizePx = Math.max(2, Math.ceil(radiusPx * 2 + pad));
+
+  let c = _tbStamp.canvas;
+  if (!c) c = document.createElement('canvas');
+  c.width = sizePx;
+  c.height = sizePx;
+  const cx = c.getContext('2d');
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.globalCompositeOperation = 'source-over';
+  cx.globalAlpha = 1;
+  cx.fillStyle = '#ffffff';
+  cx.fillRect(0, 0, sizePx, sizePx);
+
+  const centerPx = sizePx / 2;
+  const grad = cx.createRadialGradient(centerPx, centerPx, 0, centerPx, centerPx, radiusPx);
+  const N = 48;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N;
+    let a;
+    if (t <= hFrac) a = 1;
+    else {
+      const q = (t - hFrac) / Math.max(1e-6, 1 - hFrac);
+      a = Math.pow(1 - q * q, 1.25);
+    }
+    grad.addColorStop(t, 'rgba(0,0,0,' + a.toFixed(4) + ')');
+  }
+  cx.fillStyle = grad;
+  cx.fillRect(0, 0, sizePx, sizePx);
+
+  _tbStamp.key = key;
+  _tbStamp.canvas = c;
+  _tbStamp.sizeCss = sizePx / dpr;
+  return _tbStamp;
+}
+
+/* =========================================================
+   锐化（快捷键 5）：反向过渡工具
+   =========================================================
+   涂抹 / 过渡都是让边缘更模糊，这个正好反过来：
+
+   1. 笔迹先累积成一张「遮罩」（和混色笔一样用 darken 取最大值），
+      所以同一笔里反复涂只会扩大作用范围，不会把结果叠成条带；
+   2. 每一帧只做一次统一计算：拿「本笔开始前的快照」→
+      premultiplied 反锐化（颜色边界变陡）+ alpha 以 0.5 为中心台阶化
+      （0.3 / 0.7 这类柔边塌成 0 / 1）→ 按遮罩权重写回底色。
+   因为每帧都从快照重算，所以预览 = 最终结果，不会越涂越脏。
+   ========================================================= */
+let shActive = false;
+let shPointerId = null;
+let shPrevX = 0, shPrevY = 0;
+let shMaskCvs = null, shMaskCtx = null;
+let shSnapCvs = null, shSnapCtx = null;
+let shBBox = null;
+let shLastRun = 0;
+let shPendingRun = false;
+
+function shClamp255(v) { return v < 0 ? 0 : (v > 255 ? 255 : v); }
+
+function shResetMask(clearWhite) {
+  const W = baseCvs.width, H = baseCvs.height;
+  if (!shMaskCvs) shMaskCvs = document.createElement('canvas');
+  if (shMaskCvs.width !== W || shMaskCvs.height !== H) {
+    shMaskCvs.width = W;
+    shMaskCvs.height = H;
+  }
+  shMaskCtx = shMaskCvs.getContext('2d', { willReadFrequently: true });
+  if (clearWhite) {
+    shMaskCtx.setTransform(1, 0, 0, 1, 0, 0);
+    shMaskCtx.globalCompositeOperation = 'source-over';
+    shMaskCtx.globalAlpha = 1;
+    shMaskCtx.fillStyle = '#ffffff';
+    shMaskCtx.fillRect(0, 0, W, H);
+  }
+}
+
+/* 一个落点：只累积遮罩，不直接改画布 */
+function shStampAt(cssX, cssY) {
+  if (!shMaskCtx) shResetMask(true);
+  const r = Math.max(4, cfg.shSize) / 2;
+  const stamp = tbGrayStamp(r, 0.6);
+  const ss = stamp.sizeCss;
+
+  shMaskCtx.save();
+  shMaskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  shMaskCtx.globalCompositeOperation = 'darken';   /* max 累积，不叠强度 */
+  shMaskCtx.globalAlpha = 1;
+  shMaskCtx.drawImage(stamp.canvas, cssX - ss / 2, cssY - ss / 2, ss, ss);
+  shMaskCtx.restore();
+
+  const x0 = (cssX - ss / 2) * dpr, y0 = (cssY - ss / 2) * dpr;
+  const x1 = (cssX + ss / 2) * dpr, y1 = (cssY + ss / 2) * dpr;
+  if (!shBBox) shBBox = { x0, y0, x1, y1 };
+  else {
+    if (x0 < shBBox.x0) shBBox.x0 = x0;
+    if (y0 < shBBox.y0) shBBox.y0 = y0;
+    if (x1 > shBBox.x1) shBBox.x1 = x1;
+    if (y1 > shBBox.y1) shBBox.y1 = y1;
+  }
+}
+
+/* 统一计算：遮罩范围内的「快照 → 锐化」 */
+function shCompute() {
+  if (!shSnapCtx || !shMaskCtx || !shBBox) return;
+  const W = baseCvs.width, H = baseCvs.height;
+
+  const pad = Math.ceil(cfg.shRadius * dpr) + 2;
+  const X0 = Math.max(0, Math.floor(shBBox.x0 - pad));
+  const Y0 = Math.max(0, Math.floor(shBBox.y0 - pad));
+  const X1 = Math.min(W, Math.ceil(shBBox.x1 + pad));
+  const Y1 = Math.min(H, Math.ceil(shBBox.y1 + pad));
+  const w = X1 - X0, h = Y1 - Y0;
+  if (w <= 0 || h <= 0) return;
+
+  let snapImg, maskImg, outImg;
+  try {
+    snapImg = shSnapCtx.getImageData(X0, Y0, w, h);
+    maskImg = shMaskCtx.getImageData(X0, Y0, w, h);
+  } catch (e) { return; }
+  outImg = bctx.createImageData(w, h);
+
+  const src = snapImg.data;
+  const msk = maskImg.data;
+  const dst = outImg.data;
+  const n = w * h * 4;
+
+  /* premultiplied 缓冲（透明像素不参与模糊，边缘不会被拉黑） */
+  const pre = new Float32Array(n);
+  for (let i = 0; i < n; i += 4) {
+    const a = src[i + 3] / 255;
+    pre[i]     = src[i]     * a;
+    pre[i + 1] = src[i + 1] * a;
+    pre[i + 2] = src[i + 2] * a;
+    pre[i + 3] = src[i + 3];
+  }
+  const tmp = new Float32Array(n);
+  const blr = new Float32Array(n);
+  /* ★ 采样半径要「比过渡带还宽」才有意义：
+     反锐化对线性坡度不敏感（blur 后还是同一条坡），
+     只有当窗口足够大、局部均值落在坡中间时，坡才会被压成台阶。 */
+  const br = Math.max(2, Math.round(cfg.shRadius * dpr * 1.5));
+  boxBlurHorizontal(pre, tmp, w, h, br);
+  boxBlurVertical(tmp, blr, w, h, br);
+
+  const strength = Math.max(0, Math.min(1, cfg.shStrength));
+  const edge     = Math.max(0, Math.min(1, cfg.shEdge));
+  const kA = strength * 3.0;
+  const kC = strength * 1.8;
+  const steep = 1 + edge * 7;
+
+  for (let i = 0; i < n; i += 4) {
+    /* 遮罩覆盖率（白底黑笔） */
+    const cov = 1 - msk[i] / 255;
+    if (cov <= 0.004) {
+      dst[i] = src[i]; dst[i + 1] = src[i + 1];
+      dst[i + 2] = src[i + 2]; dst[i + 3] = src[i + 3];
+      continue;
+    }
+
+    const a0 = pre[i + 3];
+
+    /* alpha：反锐化 + 台阶化。
+       ★ 台阶的判据用「模糊后的 alpha」而不是原始 alpha —— 平滑场的 0.5 等值线
+         是一条干净的曲线；直接对原始 alpha 做阈值会把 1% 的起伏放大成锯齿条纹。 */
+    let aS = a0 + (a0 - blr[i + 3]) * kA;
+    if (edge > 0.01) {
+      const t = Math.max(0, Math.min(1, blr[i + 3] / 255));
+      const aStep = 255 * Math.max(0, Math.min(1, 0.5 + (t - 0.5) * steep));
+      aS = aS + (aStep - aS) * edge;
+    }
+    const aF0 = a0 + (aS - a0) * cov;
+
+    /* 颜色：premultiplied 反锐化 */
+    const rS = pre[i]     + (pre[i]     - blr[i])     * kC;
+    const gS = pre[i + 1] + (pre[i + 1] - blr[i + 1]) * kC;
+    const bS = pre[i + 2] + (pre[i + 2] - blr[i + 2]) * kC;
+    let pR = pre[i]     + (rS - pre[i])     * cov;
+    let pG = pre[i + 1] + (gS - pre[i + 1]) * cov;
+    let pB = pre[i + 2] + (bS - pre[i + 2]) * cov;
+
+    if (aF0 < 0.6) {
+      dst[i] = dst[i + 1] = dst[i + 2] = dst[i + 3] = 0;
+      continue;
+    }
+    pR = pR < 0 ? 0 : (pR > aF0 ? aF0 : pR);
+    pG = pG < 0 ? 0 : (pG > aF0 ? aF0 : pG);
+    pB = pB < 0 ? 0 : (pB > aF0 ? aF0 : pB);
+    const inv = 255 / aF0;
+    dst[i]     = shClamp255(pR * inv);
+    dst[i + 1] = shClamp255(pG * inv);
+    dst[i + 2] = shClamp255(pB * inv);
+    dst[i + 3] = Math.round(aF0);
+  }
+
+  bctx.putImageData(outImg, X0, Y0);
+}
+
+/* 节流调用：拖动时最多每 70ms 算一次，抬笔时再补一次 */
+function shSchedule(force) {
+  const now = performance.now();
+  if (force || now - shLastRun > 70) {
+    shLastRun = now;
+    shCompute();
+    renderView();
+    return;
+  }
+  if (shPendingRun) return;
+  shPendingRun = true;
+  setTimeout(() => {
+    shPendingRun = false;
+    if (!shActive) return;
+    shLastRun = performance.now();
+    shCompute();
+    renderView();
+  }, 70);
+}
+
+function shBegin(cssX, cssY, pointerId) {
+  const W = baseCvs.width, H = baseCvs.height;
+  shActive = true;
+  shPointerId = pointerId;
+  try { cvs.setPointerCapture(pointerId); } catch (err) {}
+  shPrevX = cssX;
+  shPrevY = cssY;
+  shBBox = null;
+  shLastRun = 0;
+  shPendingRun = false;
+
+  /* 本笔开始前的底色快照 */
+  if (!shSnapCvs) shSnapCvs = document.createElement('canvas');
+  shSnapCvs.width = W;
+  shSnapCvs.height = H;
+  shSnapCtx = shSnapCvs.getContext('2d', { willReadFrequently: true });
+  shSnapCtx.setTransform(1, 0, 0, 1, 0, 0);
+  shSnapCtx.globalCompositeOperation = 'source-over';
+  shSnapCtx.globalAlpha = 1;
+  shSnapCtx.clearRect(0, 0, W, H);
+  shSnapCtx.drawImage(baseCvs, 0, 0);
+
+  shResetMask(true);
+
+  lastSnap = 0;          /* 一次涂抹单独可撤销 */
+  takeSnapshot();
+  invalidateLayerCache();
+
+  shStampAt(cssX, cssY);
+  shSchedule(true);
+}
+
+function shMove(cssX, cssY) {
+  const step = Math.max(1.2, cfg.shSize * 0.12);
+  const dx = cssX - shPrevX, dy = cssY - shPrevY;
+  const dist = Math.hypot(dx, dy);
+  if (dist < step) return;
+  const n = Math.min(48, Math.ceil(dist / step));
+  for (let i = 1; i <= n; i++) {
+    shStampAt(shPrevX + dx * i / n, shPrevY + dy * i / n);
+  }
+  shPrevX = cssX;
+  shPrevY = cssY;
+  shSchedule(false);
+}
+
+function shEnd() {
+  if (!shActive) return;
+  shActive = false;
+  shPointerId = null;
+  shCompute();
+  shSnapCvs = null;
+  shSnapCtx = null;
+  shBBox = null;
+  shMaskCtx = null;
+  shMaskCvs = null;      /* 释放整张遮罩（每笔重建，别常驻几十 MB） */
+  invalidateLayerCache();
+  renderView();
+}
+
 function paintDab(x, y, pressure) {
   const { sizeMul } = pressureMul(pressure);
   /* 大小：范围模式随机笔宽（橡皮与画笔共用同一套笔宽） */
@@ -13352,9 +14997,13 @@ function paintDab(x, y, pressure) {
     drawY = d.y;
   }
 
-  const step = Math.max(0.4, bw * cfg.bSpacing);
+  const step = Math.max(0.4, bw * tbSpacingCfg());
   lineProgress += step;
-  if (!strokeErasing) updateDabColor();
+  if (!strokeErasing) {
+    updateDabColor();
+    /* ★ 混色：这一下从落点拾色 → 落笔色跟着底色走（不是整笔糊一层） */
+    if (pmMixOn()) strokeColor = pmMixColorAt(strokeColor, drawX, drawY, radius);
+  }
 
   let targetA = getCurBAlpha();
   if (cfg.paintAlphaPressure) {
@@ -13370,7 +15019,7 @@ function paintDab(x, y, pressure) {
   }
   targetA = Math.max(0.01, Math.min(1, targetA));
 
-  const sp = Math.max(0.005, cfg.bSpacing);
+  const sp = Math.max(0.005, tbSpacingCfg());
 
   /* 覆盖次数校正——保证视觉 alpha 与目标 alpha 一一对应 */
   const coverageN = Math.max(0.5, sizeMul / sp);
@@ -13502,8 +15151,8 @@ function paintDab(x, y, pressure) {
 }
 
 function emitDabsAlongPolyline(pts, pStart, pEnd) {
-  const bw = cfg.bWidth;   /* 橡皮与画笔共用同一笔宽 */
-  const spacing = Math.max(0.4, bw * cfg.bSpacing);
+  const bw = cfg.bWidth;
+  const spacing = Math.max(0.4, bw * tbSpacingCfg());
 
   /* 兼容旧调用：只给一个压力时退化为常量 */
   if (pStart === undefined) pStart = pEnd;
@@ -13815,7 +15464,6 @@ function applyBrushStraightToStroke() {
      必须先回滚到起笔前的快照，再按折线重擦；否则只是在原擦痕上叠加，
      看起来根本不是直线。 */
   if (strokeErasing && strokeBaseSnapshot) restoreBaseFromSnapshot();
-
   const p0 = (v[0].p !== undefined) ? v[0].p : 0.5;
   const pN = (v[v.length - 1].p !== undefined) ? v[v.length - 1].p : p0;
 
@@ -14336,67 +15984,84 @@ function hslStrToHsla(hslStr, alpha) {
       之后所有 dab 用 drawImage 贴图，避免每个 dab 都走
       arc + radialGradient 的亚像素抗锯齿 → 消除网格肌理
    ========================================================= */
-let _softStamp = { key: '', canvas: null, sizeCss: 0, radiusCss: 0 };
+/* ★ 白色笔形缓存 + 实时染色：
+   混色时每个 dab 的颜色都不一样，如果按「颜色」缓存就得每个 dab 重建一次渐变；
+   这里只缓存与颜色无关的白色笔形（半径/硬度/dpr），颜色用 source-in 现刷。
+   ── 剖面：核心（全不透明）半径 = 硬度 × 半径；核心到支撑半径做 (1-q²)² 衰减，
+      到边缘值与斜率同时归零 → 真正的柔边，不会留一圈 4~5% alpha 的硬边。 */
+let _softStamp = {
+  shapeKey: '', profile: null, canvas: null,
+  tintKey: '', sizeCss: 0, radiusCss: 0
+};
 
 function getSoftBrushStamp(radiusCss, hardness, color) {
   /* 半径量化到 0.5px：压感连续变化时不至于每个 dab 都重建 */
   const rq = Math.max(0.5, Math.round(radiusCss * 2) / 2);
-  const key = rq + '|' + hardness.toFixed(3) + '|' + color + '|' + dpr;
-  if (_softStamp.key === key) return _softStamp;
+  const shapeKey = rq + '|' + hardness.toFixed(3) + '|' + dpr;
 
-  /* ★ 软边剖面：PS 软笔刷 / 喷枪的感觉
-     ── 核心（全不透明）半径 = 硬度 × 半径
-     ── 从核心到支撑半径做 (1-q²)² 衰减：到支撑半径时值恰好为 0、斜率也为 0，
-        不会像以前那样在边缘残留 4~5% 的 alpha 形成一圈硬边（就是「不平滑」的来源）
-     ── 支撑半径随硬度降低略微外扩，软笔看起来比标称尺寸稍大一点 */
-  const soft = Math.max(0, Math.min(1, 1 - hardness));
-  const radiusPx = Math.max(1 * dpr, rq * (1 + 0.45 * soft) * dpr);  /* 支撑半径 */
-  const corePx   = rq * hardness * dpr;                              /* 核心半径 */
-  const hFrac    = Math.max(0, Math.min(0.985, corePx / radiusPx));
-  const pad = 2;                                  /* 留 2px 余量给抗锯齿 */
-  const sizePx = Math.max(2, Math.ceil(radiusPx * 2 + pad));
+  if (_softStamp.shapeKey !== shapeKey) {
+    const soft = Math.max(0, Math.min(1, 1 - hardness));
+    const radiusPx = Math.max(1 * dpr, rq * (1 + 0.45 * soft) * dpr);
+    const corePx   = rq * hardness * dpr;
+    const hFrac    = Math.max(0, Math.min(0.985, corePx / radiusPx));
+    const pad = 2;
+    const sizePx = Math.max(2, Math.ceil(radiusPx * 2 + pad));
 
-  let c = _softStamp.canvas;
-  if (!c) c = document.createElement('canvas');
-  if (c.width !== sizePx || c.height !== sizePx) {
-    c.width  = sizePx;
-    c.height = sizePx;
-  }
-  const cx = c.getContext('2d');
-  cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.globalCompositeOperation = 'source-over';
-  cx.globalAlpha = 1;
-  cx.clearRect(0, 0, sizePx, sizePx);
+    let p = _softStamp.profile;
+    if (!p) { p = document.createElement('canvas'); _softStamp.profile = p; }
+    p.width = sizePx; p.height = sizePx;
 
-  const centerPx = sizePx / 2;
-  const grad = cx.createRadialGradient(
-    centerPx, centerPx, 0,
-    centerPx, centerPx, radiusPx
-  );
-  const c1 = hslStrToHsla(color, 1);
-  /* (1-q²)² 衰减：边缘值与斜率同时归零 → 真正的柔边，没有硬边圈 */
-  const N = 40;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    let a;
-    if (t <= hFrac) {
-      a = 1;
-    } else {
-      const q = (t - hFrac) / Math.max(1e-6, 1 - hFrac);
-      const w = 1 - q * q;
-      a = Math.pow(w, 1.25);
+    const px = p.getContext('2d');
+    px.setTransform(1, 0, 0, 1, 0, 0);
+    px.globalCompositeOperation = 'source-over';
+    px.globalAlpha = 1;
+    px.clearRect(0, 0, sizePx, sizePx);
+
+    const centerPx = sizePx / 2;
+    const grad = px.createRadialGradient(centerPx, centerPx, 0, centerPx, centerPx, radiusPx);
+    const N = 40;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      let a;
+      if (t <= hFrac) {
+        a = 1;
+      } else {
+        const q = (t - hFrac) / Math.max(1e-6, 1 - hFrac);
+        const w = 1 - q * q;
+        a = Math.pow(w, 1.25);
+      }
+      grad.addColorStop(t, 'rgba(255,255,255,' + a.toFixed(4) + ')');
     }
-    grad.addColorStop(t, a >= 0.999 ? c1 : hslStrToHsla(color, a));
-  }
-  cx.fillStyle = grad;
-  cx.fillRect(0, 0, sizePx, sizePx);
+    px.fillStyle = grad;
+    px.fillRect(0, 0, sizePx, sizePx);
 
-  _softStamp.key       = key;
-  _softStamp.canvas    = c;
-  _softStamp.sizeCss   = sizePx / dpr;
-  _softStamp.radiusCss = rq;
+    _softStamp.shapeKey  = shapeKey;
+    _softStamp.sizeCss   = sizePx / dpr;
+    _softStamp.radiusCss = rq;
+    _softStamp.tintKey   = '';
+  }
+
+  /* 染色：取白色笔形的 alpha，整片刷成当前 dab 颜色 */
+  if (_softStamp.tintKey !== color) {
+    const size = _softStamp.profile.width;
+    let c = _softStamp.canvas;
+    if (!c) { c = document.createElement('canvas'); _softStamp.canvas = c; }
+    if (c.width !== size || c.height !== size) { c.width = size; c.height = size; }
+    const cx = c.getContext('2d');
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    cx.globalCompositeOperation = 'source-over';
+    cx.globalAlpha = 1;
+    cx.clearRect(0, 0, size, size);
+    cx.drawImage(_softStamp.profile, 0, 0);
+    cx.globalCompositeOperation = 'source-in';
+    cx.fillStyle = color;
+    cx.fillRect(0, 0, size, size);
+    cx.globalCompositeOperation = 'source-over';
+    _softStamp.tintKey = color;
+  }
   return _softStamp;
 }
+
 function drawGradientLine(x, y) {
   clearStrokeBuf();
 
@@ -14807,6 +16472,8 @@ function startPaintStroke(x, y, pressure) {
   strokeEndY = y;
   curPressure = pressure;
 
+  /* ★ 测试笔刷走「画笔（line）」的整条流程（平滑 / 间距 / 强制直线 / 尺子吸附），
+     只有落点绘制换成带程序噪声的混色 dab */
   strokePaintMode = cfg.paintMode;
   strokeErasing   = false;
 
@@ -14879,6 +16546,17 @@ function startPaintStroke(x, y, pressure) {
   clearStrokeBuf();
   prepStrokeCtx(pressure);
 
+  /* ★ 混色 / 水分 + 肌理：本笔开始时存底色快照、重置携带色、换一个纹理相位 */
+  pmBeginStroke();
+  texBeginStroke();
+
+  /* 套索是整块填充、没有逐 dab 的颜色 → 在起笔处拾一次色，整块按这个色混 */
+  if (strokePaintMode === 'lasso' && pmMixOn() && !strokeErasing) {
+    strokeColor = pmMixColorAt(strokeColor, x, y, Math.max(6, cfg.bWidth / 2));
+    sctx.strokeStyle = strokeColor;
+    sctx.fillStyle = strokeColor;
+  }
+
   lastPt.x = smoothPt.x = x;
   lastPt.y = smoothPt.y = y;
   strokePts = [{ x, y }];
@@ -14915,6 +16593,7 @@ function startPaintStroke(x, y, pressure) {
     strokeBaseSnapshot.height = baseCvs.height;
     strokeBaseSnapshot.getContext('2d').drawImage(baseCvs, 0, 0);
   }
+  /* ★ 测试笔刷：混色要跟「本笔开始前的底色」算，先存一份快照 + 形状场 */
   strokeActive = true;
   scheduleRender();
 }
@@ -15075,6 +16754,9 @@ function commitStroke() {
   if (isLinearActive()) {
     applyLinearFadeToBuf(strokeBuf);
   }
+
+  /* ★ 肌理：把形状场乘进这一笔的 alpha */
+  if (texActive()) texApplyToCanvas(strokeBuf, sctx);
 
   /* 放置拖拽的橡皮：stampShape / renderDragShape 已直接画进 bctx，
      strokeBuf 为空，直接跳过合成。
@@ -15461,7 +17143,8 @@ function updateBrushCursor(x, y, e) {
   const isPlace = cfg.tool === 'place' && cfg.ctrlMode !== 'drag';
   const isPaint = cfg.tool === 'paint' &&
     (cfg.paintMode === 'line' || cfg.paintMode === 'gradient');
-  if (!isPlace && !isPaint) { brushCursor.style.display = 'none'; return; }
+  const isSh    = cfg.tool === 'sharpen';
+  if (!isPlace && !isPaint && !isSh) { brushCursor.style.display = 'none'; return; }
 
   if (e && (e.altKey || e.ctrlKey || e.metaKey || (e.buttons & 4))) {
     brushCursor.style.display = 'none'; return;
@@ -15473,6 +17156,8 @@ function updateBrushCursor(x, y, e) {
   let rawSize;
   if (isPlace) {
     rawSize = cfg.pSize;                      /* 橡皮与画笔同一大小 */
+  } else if (isSh) {
+    rawSize = cfg.shSize;
   } else if (cfg.paintMode === 'gradient') {
     rawSize = cfg.gradientWidth;
   } else {
@@ -17749,6 +19434,7 @@ function canAdjustSize() {
   if (aHeld) return true;
   if (cfg.tool === 'place') return cfg.ctrlMode !== 'drag';
   if (cfg.tool === 'liquify') return true;
+  if (cfg.tool === 'sharpen') return true;
   if (cfg.tool === 'paint') {
     return cfg.paintMode === 'line' || cfg.paintMode === 'gradient';
   }
@@ -18349,6 +20035,10 @@ function abortActive() {
     blurActive = false;
     blurPointerId = null;
     smudgeSample = null;
+  }
+  if (typeof shActive !== 'undefined' && shActive) {
+    shActive = false;
+    shPointerId = null;
   }
   if (lassoSmoothActive) {
     lassoSmoothActive = false;
@@ -19513,6 +21203,9 @@ cvs.addEventListener('pointerdown', e => {
     } else if (cfg.tool === 'liquify') {
       sizeAdjustStartValue = cfg.lqSize;
       sizeAdjustTarget = 'lqSize';
+    } else if (cfg.tool === 'sharpen') {
+      sizeAdjustStartValue = cfg.shSize;
+      sizeAdjustTarget = 'shSize';
     } else {
       if (cfg.paintMode === 'gradient') {
         sizeAdjustStartValue = cfg.gradientWidth;
@@ -19830,6 +21523,12 @@ cvs.addEventListener('pointerdown', e => {
     return;
   }
 
+  /* ★ 锐化（快捷键 5）：直接改画布像素，不走笔画缓冲 */
+  if (cfg.tool === 'sharpen') {
+    shBegin(x, y, e.pointerId);
+    return;
+  }
+
   /* G 键按住：油漆桶。左键 = 填充；右键 = 擦除（点击即完成，不进入拖动流程）。 */
   if (gHeld && !sHeld && !e.altKey && !e.ctrlKey && !e.shiftKey &&
       (e.button === 0 || e.button === 2)) {
@@ -19880,6 +21579,9 @@ function beginPaintDrag(e, x, y, pressure, from) {
     strokeAlpha = 1;
     strokeIsPaint = false;
     clearStrokeBuf();
+    /* ★ 混色 / 水分 + 肌理：放置同样要存底色快照、换一个纹理相位 */
+    pmBeginStroke();
+    texBeginStroke();
     strokeActive = true;
 
     /* ★ 线性渐变：起点=下笔位置，终点随指针移动更新；路径点从起点开始 */
@@ -20075,6 +21777,17 @@ cvs.addEventListener('pointermove', e => {
       } else {
         setBWidthValue(newVal);
       }
+    } else if (sizeAdjustTarget === 'shSize') {
+      const minV = 10, maxV = 300;
+      const rate = (maxV - minV) / 400;
+      let v = sizeAdjustStartValue + dx * rate;
+      v = Math.max(minV, Math.min(maxV, v));
+      newVal = Math.round(v);
+      cfg.shSize = newVal;
+      const shEl = document.getElementById('shSize');
+      if (shEl) shEl.value = String(newVal);
+      const shOut = document.getElementById('shSizeVal');
+      if (shOut) shOut.textContent = String(newVal);
     }
     showSizeBadge(e.clientX, e.clientY, newVal);
     if (arrayMode) arrayPanelSync();                    /* 面板里的「大小」实时跟随 */
@@ -20173,6 +21886,12 @@ cvs.addEventListener('pointermove', e => {
   if (blurActive && e.pointerId === blurPointerId) {
     e.preventDefault();
     updateBlur(evtX(e), evtY(e), e.pressure > 0 ? e.pressure : 0.5);
+    return;
+  }
+
+  if (shActive && e.pointerId === shPointerId) {
+    e.preventDefault();
+    shMove(evtX(e), evtY(e));
     return;
   }
 
@@ -20478,6 +22197,11 @@ function endStroke(e) {
 
   if (blurActive && (!e || e.pointerId === blurPointerId)) {
     endBlur();
+    return;
+  }
+
+  if (shActive && (!e || e.pointerId === shPointerId)) {
+    shEnd();
     return;
   }
 
@@ -22703,6 +24427,7 @@ const toolBox    = document.getElementById('tools');
 const placePanel = document.getElementById('placePanel');
 const paintPanel = document.getElementById('paintPanel');
 const lqPanel    = document.getElementById('liquifyPanel');
+const sharpenPanel = document.getElementById('sharpenPanel');
 
 function applyTool(tool) {
   /* ★ 切工具时退出阵列模式（F） */
@@ -22735,10 +24460,12 @@ function applyTool(tool) {
   const isPlace = tool === 'place';
   const isPaint = tool === 'paint';
   const isLq    = tool === 'liquify';
+  const isSh    = tool === 'sharpen';
 
   placePanel.hidden = !isPlace;
   paintPanel.hidden = !isPaint;
   lqPanel.hidden    = !isLq;
+  if (sharpenPanel) sharpenPanel.hidden = !isSh;
 
   if (!isLq) lqCursor.style.display = 'none';
 
@@ -23176,6 +24903,18 @@ window.addEventListener('keydown', e => {
     const n = e.code === 'Digit1' ? '1' :
               e.code === 'Digit2' ? '2' : '3';
     if (!e.repeat) onNumberKeyDown(n);
+    e.preventDefault();
+    return;
+  }
+
+    /* ---- 数字键 5：锐化（反向过渡） ---- */
+  if (e.code === 'Digit5') {
+    if (cpActive || tfActive) return;
+    if (!e.repeat && cfg.tool !== 'sharpen') {
+      abortActive();
+      exitSelectionMode();
+      applyTool('sharpen');
+    }
     e.preventDefault();
     return;
   }
@@ -24787,6 +26526,91 @@ if (eContiguousEl) {
     cfg.eContiguous = eContiguousEl.checked;
   });
 }
+
+(function initMixTexPanels() {
+  /* 两个面板共用一份 cfg：任一侧拖动，另一侧同步数值与标签 */
+  const pair = (idA, idB, get, set, fmt) => {
+    const a = document.getElementById(idA);
+    const b = document.getElementById(idB);
+    if (!a && !b) return;
+    const aOut = document.getElementById(idA + 'Val');
+    const bOut = document.getElementById(idB + 'Val');
+    const apply = (src) => {
+      const v = parseFloat(src.value);
+      set(v);
+      if (aOut) aOut.textContent = fmt(v);
+      if (bOut) bOut.textContent = fmt(v);
+      const other = (src === a) ? b : a;
+      if (other && other.value !== src.value) other.value = src.value;
+    };
+    if (a) a.addEventListener('input', () => apply(a));
+    if (b) b.addEventListener('input', () => apply(b));
+    /* 用 HTML 里的默认值初始化一次（和 cfg 默认值一致） */
+    apply(a || b);
+  };
+
+  pair('placeMix',     'paintMix',     () => cfg.mixAmount,   v => { cfg.mixAmount = v / 100; },   v => v + '%');
+  pair('placeWater',   'paintWater',   () => cfg.waterAmount, v => { cfg.waterAmount = v / 100; }, v => v + '%');
+  pair('placeTexSize', 'paintTexSize', () => cfg.texSize,     v => { cfg.texSize = v; texKey = ''; }, v => String(v));
+  pair('placeTexLine', 'paintTexLine', () => cfg.texLine,     v => { cfg.texLine = v; texKey = ''; }, v => String(v));
+  pair('placeTexAmount', 'paintTexAmount', () => cfg.texAmount, v => { cfg.texAmount = v / 100; texKey = ''; }, v => v + '%');
+  pair('placeTexDensity', 'paintTexDensity', () => cfg.texDensity, v => { cfg.texDensity = v / 100; texKey = ''; }, v => v + '%');
+
+  /* 形状：两个下拉同步 */
+  const shapeA = document.getElementById('placeTexShape');
+  const shapeB = document.getElementById('paintTexShape');
+  const setShape = (v) => {
+    cfg.texShape = v;
+    texKey = '';
+    [shapeA, shapeB].forEach(s => { if (s && s.value !== v) s.value = v; });
+    updateTexSlotsUI();
+    if (v !== 'custom') exitSelectionMode();
+  };
+  [shapeA, shapeB].forEach(s => {
+    if (s) s.addEventListener('change', () => setShape(s.value));
+  });
+  setShape(cfg.texShape);
+
+  /* 肌理形状的成形方式：线 / 填充 / 混合（和放置的绘制模式一个意思） */
+  const modeRows = ['placeTexMode', 'paintTexMode'].map(id => document.getElementById(id)).filter(Boolean);
+  const setTexMode = (v) => {
+    cfg.texMode = (v === 'line' || v === 'mix') ? v : 'fill';
+    texKey = '';
+    modeRows.forEach(box => {
+      box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.texMode));
+    });
+  };
+  modeRows.forEach(box => {
+    box.addEventListener('click', e => {
+      const btn = e.target.closest('button');
+      if (btn) setTexMode(btn.dataset.v);
+    });
+  });
+  setTexMode(cfg.texMode);
+
+  /* 5 个自定义形状槽位（放置 / 绘画各一套 UI，共用同一份数据） */
+  buildTexSlotsUI();
+})();
+
+/* ---- 锐化面板（快捷键 5） ---- */
+(function initSharpenPanel() {
+  const bind = (id, outId, setter, fmt) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const out = document.getElementById(outId);
+    const apply = () => {
+      const v = parseFloat(el.value);
+      setter(v);
+      if (out) out.textContent = fmt(v);
+    };
+    apply();
+    el.addEventListener('input', apply);
+  };
+  bind('shSize',     'shSizeVal',     v => { cfg.shSize = v; },          v => String(v));
+  bind('shStrength', 'shStrengthVal', v => { cfg.shStrength = v / 100; }, v => v + '%');
+  bind('shEdge',     'shEdgeVal',     v => { cfg.shEdge = v / 100; },     v => v + '%');
+  bind('shRadius',   'shRadiusVal',   v => { cfg.shRadius = v; },         v => String(v));
+})();
 updateBaseHsl();
 colorInputEl.value = cfg.baseColor;
 
