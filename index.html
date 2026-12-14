@@ -335,10 +335,33 @@
   .disabled-section{opacity:.28;pointer-events:none;user-select:none;filter:grayscale(.6);transition:opacity .2s, filter .2s;}
 
   /* 自定义形状槽位：左侧面板内两列排布（minmax(0,1fr) 防止内容把列撑宽） */
-  #customSlots, .tex-slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  #customSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
                gap:7px;width:100%;}
-  .tex-slots{margin-top:8px;}
-  .tex-slots[hidden]{display:none;}
+  /* 每层肌理自己的 5 个自定义形状槽位（在 ⚙ 展开区里） */
+  .tl-bank{margin-top:7px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.1);
+           display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
+  .tl-bank[hidden]{display:none;}
+
+  /* ★ 肌理 1~5：每层一个滑杆 + 叠加模式 + 颜色 + 作用区域 */
+  .tex-layers{margin-top:6px;display:flex;flex-direction:column;gap:6px;}
+  .tex-layer{padding:5px 7px 6px;border:1px solid rgba(255,255,255,.07);border-radius:7px;background:rgba(255,255,255,.02);}
+  .tex-layer .tl-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#cfcfdd;margin-bottom:3px;}
+  .tex-layer .tl-val{font-style:normal;color:#8f8fa3;font-variant-numeric:tabular-nums;}
+  .tex-layer input[type=range]{width:100%;height:3px;-webkit-appearance:none;appearance:none;border-radius:3px;background:rgba(255,255,255,.14);outline:none;cursor:pointer;}
+  .tex-layer input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:#e9e9f0;border:none;cursor:pointer;box-shadow:0 0 0 2px rgba(110,231,255,.18);}
+  .tex-layer input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:#e9e9f0;border:none;cursor:pointer;}
+  .tex-layer .tl-opts{display:grid;grid-template-columns:minmax(0,1fr) 26px 52px;gap:5px;margin-top:5px;align-items:center;}
+  .tex-layer select{height:22px;font-size:11px;padding:0 4px;border-radius:5px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#ddd;min-width:0;}
+  .tex-layer input[type=color]{width:26px;height:22px;padding:0;border:1px solid var(--line);border-radius:5px;background:transparent;cursor:pointer;}
+  .tex-layer .tl-headr{display:flex;align-items:center;gap:6px;}
+  .tex-layer .tl-more{width:20px;height:18px;line-height:1;padding:0;font-size:11px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:#bbb;cursor:pointer;}
+  .tex-layer .tl-more.on{color:#6ee7ff;border-color:rgba(110,231,255,.5);}
+  .tex-layer .tl-detail{margin-top:6px;padding-top:4px;border-top:1px dashed rgba(255,255,255,.1);}
+  .tex-layer .tl-detail .row{margin:5px 0;}
+  .tex-layer .tl-detail .row > span{flex:0 0 46px;font-size:10.5px;color:#a9a9bb;}
+  .tex-layer .tl-detail .row > i{flex:0 0 34px;text-align:right;font-style:normal;font-size:10px;color:#8f8fa3;}
+  .tex-layer .tl-chips{grid-template-columns:repeat(3,1fr);margin:4px 0 2px;}
+  .tex-layer .tl-chips button{font-size:10.5px;padding:2px 0;}
   .custom-slot{margin-bottom:0;min-width:0;overflow:hidden;}
   .custom-preview{width:100%;height:58px;min-width:0;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;overflow:hidden;transition:.15s;}
   .custom-preview:hover{background:rgba(255,255,255,.08);border-color:rgba(110,231,255,.5);}
@@ -994,11 +1017,10 @@
     color:#b9b9c9;font-style:normal;
   }
 
-  /* 阵列模式下隐藏笔刷 / 液化圆形光标，改用十字；
-     但按住 X 调大小时要显示圆形尺寸光标（否则不知道笔刷有多大） */
-  body.array-mode #brushCursor,
+  /* 阵列模式：不再只是一个十字 —— 常显圆形落点光标（直径 = 当前阵列形状尺寸）；
+     液化光标在阵列里仍然隐藏 */
   body.array-mode #lqCursor{display:none !important;}
-  body.array-mode.size-adjust #brushCursor{display:block !important;}
+  body.array-mode #brushCursor{display:block;}   /* 不加 !important，平移 / 缩放时还能用内联 none 压掉 */
 
 
     #cropDialog{
@@ -1812,39 +1834,15 @@
       <section id="placeMixSection">
         <div class="lbl">混色</div>
         <div class="row"><span>混色</span><input id="placeMix" type="range" min="0" max="100" value="0"><i id="placeMixVal">0%</i></div>
-        <div class="row"><span>水分</span><input id="placeWater" type="range" min="0" max="100" value="50"><i id="placeWaterVal">50%</i></div>
-        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：拾色范围与跟随速度（越大越像涂抹）</div>
+        <div class="row" title="水分：混色的扩散范围与颜色过渡长度，越大越接近平滑渐变"><span>水分</span><input id="placeWater" type="range" min="0" max="200" value="50"><i id="placeWaterVal">50%</i></div>
+        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：颜色扩散的范围与过渡长度（越大越接近平滑渐变）</div>
       </section>
 
       <!-- ★ 肌理：形状场当作笔迹的镂空模板，形状沿用「形状」列表 + 自定义 -->
       <section id="placeTexSection">
         <div class="lbl">肌理</div>
-        <div class="row"><span>形状</span>
-          <select id="placeTexShape">
-            <option value="random">随机</option>
-            <option value="poly">多边形</option>
-            <option value="star">星形</option>
-            <option value="rect">矩形</option>
-            <option value="circle">圆</option>
-            <option value="arc">扇形</option>
-            <option value="line">线</option>
-            <option value="cross">十字</option>
-            <option value="spokes">放射</option>
-            <option value="blob">墨块</option>
-            <option value="custom">自定义</option>
-          </select>
-        </div>
-        <div class="chips" id="placeTexMode" style="margin-top:6px">
-          <button data-v="line" title="形状只描边：肌理是线网 / 轮廓">线</button>
-          <button data-v="fill" class="on" title="形状填实：肌理是实心斑块">填充</button>
-          <button data-v="mix" title="线 / 填充混在一起，每次掷一次">混合</button>
-        </div>
-        <div class="row"><span>尺寸</span><input id="placeTexSize" type="range" min="6" max="400" value="48"><i id="placeTexSizeVal">48</i></div>
-        <div class="row"><span>线宽</span><input id="placeTexLine" type="range" min="1" max="60" value="6"><i id="placeTexLineVal">6</i></div>
-        <div class="row"><span>浓度</span><input id="placeTexAmount" type="range" min="0" max="100" value="0"><i id="placeTexAmountVal">0%</i></div>
-        <div class="row"><span>密度</span><input id="placeTexDensity" type="range" min="5" max="150" value="60"><i id="placeTexDensityVal">60%</i></div>
-        <div id="placeTexSlots" class="tex-slots" hidden></div>
-        <div class="modeHint">浓度 = 镂空深度（0 关闭）；形状随机位置/大小/旋转，每笔相位不同。线宽 = 描边的粗细（线 / 十字 / 放射 只能描边）；自定义形状 5 个槽位按权重抽</div>
+        <div class="tex-layers" id="placeTexLayers"></div>
+        <div class="modeHint">默认平铺：形状排在规则网格上，抖动 0 = 完全对齐。肌理 1~5 每层可独立设强度 / 叠加模式 / 颜色 / 作用区域（全 = 整笔跟随软硬边，边 = 只有羽化边缘，心 = 只有实心部分；边 / 心需要软笔刷才明显）。镂空 = 按图案挖洞。间距 X/Y = 格子步长（相对形状半径）。</div>
       </section>
 
       <section id="pModeSection">
@@ -1922,39 +1920,15 @@
       <section id="paintMixSection">
         <div class="lbl">混色</div>
         <div class="row"><span>混色</span><input id="paintMix" type="range" min="0" max="100" value="0"><i id="paintMixVal">0%</i></div>
-        <div class="row"><span>水分</span><input id="paintWater" type="range" min="0" max="100" value="50"><i id="paintWaterVal">50%</i></div>
-        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：拾色范围与跟随速度（越大越像涂抹）</div>
+        <div class="row" title="水分：混色的扩散范围与颜色过渡长度，越大越接近平滑渐变"><span>水分</span><input id="paintWater" type="range" min="0" max="200" value="50"><i id="paintWaterVal">50%</i></div>
+        <div class="modeHint">混色：笔一路把画布颜色混进笔里，走到哪儿带出哪儿的色；水分：颜色扩散的范围与过渡长度（越大越接近平滑渐变）</div>
       </section>
 
       <!-- ★ 肌理：形状场当作笔迹的镂空模板，形状沿用「形状」列表 + 自定义 -->
       <section id="paintTexSection">
         <div class="lbl">肌理</div>
-        <div class="row"><span>形状</span>
-          <select id="paintTexShape">
-            <option value="random">随机</option>
-            <option value="poly">多边形</option>
-            <option value="star">星形</option>
-            <option value="rect">矩形</option>
-            <option value="circle">圆</option>
-            <option value="arc">扇形</option>
-            <option value="line">线</option>
-            <option value="cross">十字</option>
-            <option value="spokes">放射</option>
-            <option value="blob">墨块</option>
-            <option value="custom">自定义</option>
-          </select>
-        </div>
-        <div class="chips" id="paintTexMode" style="margin-top:6px">
-          <button data-v="line" title="形状只描边：肌理是线网 / 轮廓">线</button>
-          <button data-v="fill" class="on" title="形状填实：肌理是实心斑块">填充</button>
-          <button data-v="mix" title="线 / 填充混在一起，每次掷一次">混合</button>
-        </div>
-        <div class="row"><span>尺寸</span><input id="paintTexSize" type="range" min="6" max="400" value="48"><i id="paintTexSizeVal">48</i></div>
-        <div class="row"><span>线宽</span><input id="paintTexLine" type="range" min="1" max="60" value="6"><i id="paintTexLineVal">6</i></div>
-        <div class="row"><span>浓度</span><input id="paintTexAmount" type="range" min="0" max="100" value="0"><i id="paintTexAmountVal">0%</i></div>
-        <div class="row"><span>密度</span><input id="paintTexDensity" type="range" min="5" max="150" value="60"><i id="paintTexDensityVal">60%</i></div>
-        <div id="paintTexSlots" class="tex-slots" hidden></div>
-        <div class="modeHint">浓度 = 镂空深度（0 关闭）；形状随机位置/大小/旋转，每笔相位不同。线宽 = 描边的粗细（线 / 十字 / 放射 只能描边）；自定义形状 5 个槽位按权重抽</div>
+        <div class="tex-layers" id="paintTexLayers"></div>
+        <div class="modeHint">默认平铺：形状排在规则网格上，抖动 0 = 完全对齐。肌理 1~5 每层可独立设强度 / 叠加模式 / 颜色 / 作用区域（全 = 整笔跟随软硬边，边 = 只有羽化边缘，心 = 只有实心部分；边 / 心需要软笔刷才明显）。镂空 = 按图案挖洞。间距 X/Y = 格子步长（相对形状半径）。</div>
       </section>
 
       <section id="customBrushSection">
@@ -2288,8 +2262,14 @@ bEraserWidth: 16,
   texMode: 'fill',   // 肌理形状的成形方式：line 线 / fill 填充 / mix 混合
   texLine: 6,        // 线宽（css px）：描边方式时线的粗细
   texSize: 48,       // 形状大小（css px）
-  texAmount: 0,      // 浓度：镂空深度（0 = 关闭）
-  texDensity: 0.6,   // 密度：形状疏密
+  texAdd: 0,         // 叠加：同色压深的程度（0 = 关闭）
+  texCarve: 0,       // 镂空：挖洞的深度（0 = 关闭）
+  texDensity: 1,     // 密度：格子被填上的比例（100% = 全部填满 = 平铺）
+  texGapX: 2.0,      // 间距 X：格子步长（相对形状半径）
+  texGapY: 2.0,      // 间距 Y：格子步长（相对形状半径）
+  texJitSize: 0,     // 大小抖动 0~1（0 = 大小一致）
+  texJitAngle: 0,    // 角度抖动 0~1（0 = 朝向一致）
+  texJitPos: 0,      // 位置抖动 0~1（0 = 严格对齐）
   wandTolerance: 8,
   wandContiguous: true,    // 魔棒：连续（true = 只选接壤区域；false = 全画布同色）
   pressureGain: 0,   // 压力增益（对数空间），0 表示不改变
@@ -2364,6 +2344,70 @@ bEraserWidth: 16,
   angleJitterLine: 0, sizeJitterLine: 0, roundnessJitterLine: 0,
   angleJitterGradient: 0, sizeJitterGradient: 0, roundnessJitterGradient: 0
 };
+
+/* =========================================================
+   ★ 按工具隔离的设置（放置 / 画笔 / 套索 / 直线 / 液化 / 锐化）
+   ── 以前这些参数在 cfg 上只有一份，两个面板 pair() 互相镜像：
+      放置里把「混色」调到 40，切到绘画也是 40；肌理、混合模式、笔头类型
+      全都一样（用户看到的就是「所有设置公用」）。
+   ── 现在每个作用域一份 store；cfg 上同名属性改成读写「当前作用域」的访问器，
+      绘制 / 合成逻辑照旧读 cfg.xxx，一行都不用改。
+   ========================================================= */
+const TOOL_SCOPE_KEYS = ['place', 'line', 'lasso', 'gradient', 'liquify', 'sharpen'];
+const TOOL_SCOPE_DEFAULTS = {
+  mixAmount: 0, waterAmount: 0.5,
+  texShape: 'random', texMode: 'fill', texLine: 6, texSize: 48,
+  texAdd: 0, texCarve: 0, texDensity: 1, texGapX: 2.0, texGapY: 2.0,
+  texJitSize: 0, texJitAngle: 0, texJitPos: 0,
+  texAddMode: 'multiply', texAddColor: '#000000',
+  texLayers: null,   /* ★ 肌理 1~5：每个作用域各自一份数组 */
+  brushMode: 'solid', blend: 'source-over',
+
+  /* 绘画笔刷的滑杆：以前画笔 / 套索共用一份（大小、角度、圆度、间隔、平滑），
+     现在也按作用域各存一份；渐变线本来就有独立的 gradient* 字段。 */
+  bWidth: 2, bWidthMin: 2, bWidthMax: 2, bWidthRangeMode: false,
+  bAngleLine: 0, bAngleLineMin: 0, bAngleLineMax: 0, bAngleLineRangeMode: false,
+  bRoundLine: 100, bRoundLineMin: 100, bRoundLineMax: 100, bRoundLineRangeMode: false,
+  bSpacing: 0.15, bSmooth: 0.35,
+
+  /* 压感开关 / 反向 / 输入模式：同样按工具各自独立 */
+  paintSizePressure: false,       paintSizePressureReverse: false,       paintSizePenMode: 'pressure',
+  paintAlphaPressure: false,      paintAlphaPressureReverse: false,      paintAlphaPenMode: 'pressure',
+  paintAnglePressure: false,      paintAnglePressureReverse: false,      paintAnglePenMode: 'pressure',
+  paintRoundPressure: false,      paintRoundPressureReverse: false,      paintRoundPenMode: 'pressure'
+};
+
+const TOOL_SCOPES = {};
+TOOL_SCOPE_KEYS.forEach(function (k) {
+  const st = Object.assign({}, TOOL_SCOPE_DEFAULTS);
+  st.texVer     = 0;
+  st.texLayers  = texDefaultLayers();        /* ★ 肌理 1~5：{ on, mode, color, region, 形状参数, shapes/weights } */
+  TOOL_SCOPES[k] = st;
+});
+
+/* 绘画的三个子模式各算一个作用域（和颜色设置的 colorModes 一致） */
+function paintSubScope() {
+  const m = cfg.paintMode;
+  return (m === 'lasso' || m === 'gradient') ? m : 'line';
+}
+function activeScopeName() {
+  if (cfg.tool === 'paint') return paintSubScope();
+  if (cfg.tool === 'place') return 'place';
+  return (cfg.tool === 'sharpen') ? 'sharpen' : 'liquify';
+}
+function scopeStore(name) {
+  return TOOL_SCOPES[name] || TOOL_SCOPES.place;
+}
+function activeScopeStore() { return scopeStore(activeScopeName()); }
+
+Object.keys(TOOL_SCOPE_DEFAULTS).forEach(function (key) {
+  Object.defineProperty(cfg, key, {
+    configurable: true,
+    enumerable: true,
+    get() { return activeScopeStore()[key]; },
+    set(v) { activeScopeStore()[key] = v; }
+  });
+});
 
 const cvs = document.getElementById('c');
 const vctx = cvs.getContext('2d', { alpha: false });
@@ -3424,6 +3468,14 @@ function syncBrushUIFromMode() {
     const out = spacingEl.nextElementSibling;
     if (out) out.textContent = s + '%';
   }
+  /* 平滑：也按作用域存，切模式时重读，不再一个值管三个模式 */
+  const smoothEl = document.getElementById('bSmooth');
+  if (smoothEl) {
+    const s = Math.round((cfg.bSmooth == null ? 0.35 : cfg.bSmooth) * 100);
+    smoothEl.value = String(s);
+    const out = smoothEl.nextElementSibling;
+    if (out) out.textContent = s + '%';
+  }
   if (alphaEl) {
     let a;
     if (isGrad)                        a = cfg.gradientAlpha;
@@ -3620,9 +3672,16 @@ function buildSectorCanvas(radius) {
 
       const rgb = colors[sector];
       const pi = (rowBase + x) * 4;
-      d[pi]     = rgb[0];
-      d[pi + 1] = rgb[1];
-      d[pi + 2] = rgb[2];
+      if (pmLassoTint) {
+        /* ★ 套索混色：把整块色往拾到的底色靠，靠拢比例 = 混色量 */
+        d[pi]     = rgb[0] + (pmLassoTint[0] - rgb[0]) * pmLassoMix;
+        d[pi + 1] = rgb[1] + (pmLassoTint[1] - rgb[1]) * pmLassoMix;
+        d[pi + 2] = rgb[2] + (pmLassoTint[2] - rgb[2]) * pmLassoMix;
+      } else {
+        d[pi]     = rgb[0];
+        d[pi + 1] = rgb[1];
+        d[pi + 2] = rgb[2];
+      }
       d[pi + 3] = 255;
     }
   }
@@ -3840,9 +3899,36 @@ function setDisabled(el, disabled) {
   el.classList.toggle('disabled-section', !!disabled);
 }
 
+/* 压感按钮（大小 / 浓度 / 角度 / 圆度）：把当前作用域存的开关、反向、
+   输入模式写回按钮的 dataset，切工具 / 切绘画子模式时按钮不会串味。 */
+function syncPressureUIFromScope() {
+  const list = [
+    ['bSizePen',  'paintSizePressure',  'paintSizePressureReverse',  'paintSizePenMode'],
+    ['bAlphaPen', 'paintAlphaPressure', 'paintAlphaPressureReverse', 'paintAlphaPenMode'],
+    ['bAnglePen', 'paintAnglePressure', 'paintAnglePressureReverse', 'paintAnglePenMode'],
+    ['bRoundPen', 'paintRoundPressure', 'paintRoundPressureReverse', 'paintRoundPenMode']
+  ];
+  list.forEach(function (it) {
+    const el = document.getElementById(it[0]);
+    if (!el || typeof makePressureTitle !== 'function') return;
+    const on  = !!cfg[it[1]];
+    const rev = !!cfg[it[2]];
+    const mode = cfg[it[3]] || 'pressure';
+    const state = on ? (rev ? 2 : 1) : 0;
+    el.dataset.state = String(state);
+    el.dataset.mode  = mode;
+    el.title = makePressureTitle(mode, state);
+  });
+}
+
 function updateUIState() {
   /* 笔头类型在最上面，任何工具下都要同步（永不置灰） */
   if (typeof syncBrushModeUI === 'function') syncBrushModeUI();
+  syncPressureUIFromScope();
+
+  /* ★ 切工具 / 切绘画子模式：混色、水分、肌理、混合模式、笔头类型
+     全部重读成当前作用域自己的值（各工具互不共用） */
+  if (typeof syncMixTexUI === 'function') syncMixTexUI();
 
   const isPlace = cfg.tool === 'place';
   const isPaint = cfg.tool === 'paint';
@@ -11539,12 +11625,21 @@ let customShapes  = new Array(CUSTOM_SLOT_COUNT).fill(null);
 let customWeights = [2, 2, 2, 2, 2];
 let selectingSlot = -1;
 
-/* ★ 肌理的自定义形状：同样是 5 个槽位 + 权重（和放置的自定义形状一致） */
+/* ★ 肌理的自定义形状：同样是 5 个槽位 + 权重（和放置的自定义形状一致）
+   ── 数据按作用域各存一份（TOOL_SCOPES[x].texShapes / texWeights / texVer），
+      放置的一套、画笔 / 套索 / 直线各一套，互不影响。 */
 const TEX_SLOT_COUNT = 5;
-let texCustomShapes  = new Array(TEX_SLOT_COUNT).fill(null);   /* { cv, w, h } 遮罩 */
-let texCustomWeights = [2, 2, 2, 2, 2];
-let texCustomVer = 0;
 let selectingTexSlot = -1;
+let selectingTexSide = 'place';      /* 从哪个面板点的槽位 */
+let selectingTexLayer = 0;           /* 属于第几层肌理（0 起） */
+let selectingTexScope = 'place';     /* 存进哪个作用域 */
+
+function texSlotScopeOfSide(side) {
+  return (side === 'place') ? 'place' : paintSubScope();
+}
+function texSlotStore(side) {
+  return scopeStore(texSlotScopeOfSide(side));
+}
 
 /* 自定义画笔按绘制模式独立存储（线 / 渐变 / 套索各自一份）。
    套索平时不画 dab，它的自定义画笔只在「按住 F 的阵列」里用。 */
@@ -11980,15 +12075,18 @@ function enterBlurBrushSelectionMode() {
 }
 
 /* 肌理的 5 个自定义形状槽位：和放置的自定义形状一样，框选画布内容 */
-function enterTexSlotSelection(idx) {
+function enterTexSlotSelection(idx, side, layerIdx) {
   exitSelectionMode();
   selecting = true;
   selectingTarget = 'texSlot';
   selectingSlot = -1;
   selectingTexSlot = (typeof idx === 'number') ? idx : 0;
+  selectingTexSide  = (side === 'paint') ? 'paint' : 'place';
+  selectingTexLayer = (typeof layerIdx === 'number') ? layerIdx : 0;
+  selectingTexScope = texSlotScopeOfSide(selectingTexSide);
   updateTexSlotSelecting();
   cvs.style.cursor = 'crosshair';
-  showToast('拖动框选要作为肌理形状的区域（槽位 ' + (selectingTexSlot + 1) + '）');
+  showToast('拖动框选要作为肌理形状的区域（肌理' + (selectingTexLayer + 1) + ' · 槽位 ' + (selectingTexSlot + 1) + '）');
 }
 
 function exitSelectionMode() {
@@ -12404,15 +12502,23 @@ function cropShape(left, top, w, h) {
        （5 个槽位按权重分布，和放置的自定义形状同一套规则） */
     const mask = makeShapeMask(c);
     const slotIdx = selectingTexSlot;
-    if (mask && slotIdx >= 0 && slotIdx < TEX_SLOT_COUNT) {
-      texCustomShapes[slotIdx] = mask;
-      texCustomVer++;
+    const st = scopeStore(selectingTexScope);
+    const editSide = selectingTexSide || (selectingTexScope === 'place' ? 'place' : 'paint');
+    const editLayers = texLayersForSide(editSide);
+    const li = Math.max(0, Math.min(editLayers.length - 1, selectingTexLayer | 0));
+    const layer = texLayerBank(editLayers[li]);
+    if (mask && layer && slotIdx >= 0 && slotIdx < TEX_SLOT_COUNT) {
+      /* ★ 存进「这一层」自己的槽位（每层 5 个，互不影响） */
+      layer.shapes[slotIdx] = mask;
+      layer.shape = 'custom';          /* 只把取形状的那一层切成自定义 */
+      st.texVer++;
       TB_FIELD_CACHE.clear();
       texKey = '';
-      cfg.texShape = 'custom';
-      syncTexShapeUI();
+      texSlotFields = [];
+      texSlotTiles = [];
+      syncTexLayersUI();
       updateTexSlotsUI();
-      showToast('已取成肌理形状 ' + (slotIdx + 1) + '（下一笔生效）');
+      showToast('肌理' + (li + 1) + ' 已取成形状 ' + (slotIdx + 1) + '（下一笔生效）');
     }
   } else if (isBrush || isBlurBrush) {
     /* ★ 只判断「源是否彩色」，用来给新载入的笔头挑一个默认类型：
@@ -13962,6 +14068,7 @@ const TB_KINDS = TB_BASIC.concat(TB_NAT);   /* 'random' 从这里抽 */
    于是大形状的轮廓粗、小形状的轮廓细，铺开更像刻出来的线网。 */
 let tbLineMode = false;
 let tbLineWidthPx = 0;   /* > 0 时用绝对线宽（device px），否则按形状半径给比例线宽 */
+let tbLineCss = 6;       /* ★ 当前正在构建的肌理层的线宽（css px），由 tbGetField 传入 */
 function tbPaintPath(g, path, r) {
   if (!tbLineMode) { g.fill(path); return; }
   g.save();
@@ -13973,7 +14080,7 @@ function tbPaintPath(g, path, r) {
   g.restore();
 }
 
-function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode) {
+function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode, flat) {
   let c = _tbMaskCv.cv;
   if (!c) {
     c = document.createElement('canvas');
@@ -14015,7 +14122,9 @@ function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode) {
   /* 强度：几何形状可以推得很实，自然形状略淡；再乘一个随机量 →
      有的斑推到底、有的只推一半，叠起来才有「积累」的层次 */
   const base0 = (kind === 'fog') ? 0.66 : (isNat ? 0.88 : 0.97);
-  const strength = base0 * (0.58 + rnd() * 0.42);
+  /* flat = 肌理用：每个形状都推到底，深浅完全由「叠加 / 镂空」两根滑杆决定
+     （否则每个形状的强度随机，平铺出来深浅不齐，看着像两种肌理） */
+  const strength = flat ? base0 : base0 * (0.58 + rnd() * 0.42);
 
   g.save();
   g.translate(s / 2, s / 2);
@@ -14024,7 +14133,7 @@ function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode) {
   if (placeType) {
     /* 放置的形状：单位路径按 r 缩放后直接用；线 / 十字 / 放射只有描边才画得出来 */
     if (STROKE_ONLY && STROKE_ONLY.has(placeType)) tbLineMode = true;
-    tbLineWidthPx = Math.max(1, (cfg.texLine || 6) * dpr);
+    tbLineWidthPx = Math.max(1, (tbLineCss || 6) * dpr);
     const unit = buildUnitPath(placeType);
     const scaled = new Path2D();
     let okPath = true;
@@ -14053,7 +14162,7 @@ function tbMaskCanvas(kind, rPx, rnd, edge, customSrc, drawMode) {
 
   /* 方向性渐隐：整个斑块沿一个随机方向从实到虚。
      少了这一步，每个斑都是一块「均匀贴片」；有了它才有颜料厚薄的变化。 */
-  if (strength > 0.02) {
+  if (!flat && strength > 0.02) {
     const ang = rnd() * TAU;
     const dx = Math.cos(ang) * foot * 0.5, dy = Math.sin(ang) * foot * 0.5;
     const lg = g.createLinearGradient(s / 2 - dx, s / 2 - dy, s / 2 + dx, s / 2 + dy);
@@ -14126,176 +14235,253 @@ function makeShapeMask(srcCvs) {
 /* =========================================================
    ★ 肌理的自定义形状：5 个槽位 + 权重（和放置的自定义形状一套规则）
    ── 形状场里每个格子按权重随机取一个槽位，于是几种形状按比例混在一起；
-   ── 权重总和 10，改一个就把别的可用额度压下去（不会把总和顶爆）。
+   ── 权重总和 10，改一个就把别的可用额度压下去（不会把总和顶爆）；
+   ── 每个作用域一份（放置 / 画笔 / 套索 / 直线互不共用）。
    ========================================================= */
-function texCustomSignature() {
+/* ★ 每个肌理层各有一套自定义形状槽位（5 个）+ 权重，互不干扰 */
+function texLayerBank(layer) {
+  if (!layer) return null;
+  if (!Array.isArray(layer.shapes))  layer.shapes  = new Array(TEX_SLOT_COUNT).fill(null);
+  if (!Array.isArray(layer.weights)) layer.weights = [2, 2, 2, 2, 2];
+  return layer;
+}
+/* 当前面板「展开参数」的那一层的序号（自定义槽位就属于它） */
+function texCustomSignature(layer) {
+  const st = activeScopeStore();
+  const shapes  = (layer && layer.shapes)  || [];
+  const weights = (layer && layer.weights) || [];
   let s = '';
   for (let i = 0; i < TEX_SLOT_COUNT; i++) {
-    s += (texCustomShapes[i] ? '1' : '0') + ':' + texCustomWeights[i] + ',';
+    s += (shapes[i] ? '1' : '0') + ':' + (weights[i] || 0) + ',';
   }
-  return s + '@' + texCustomVer;
+  return s + '@' + (st ? st.texVer : 0);
 }
 
-function pickTexCustomShape(rnd) {
+function pickTexCustomShape(rnd, layer) {
   const pick = (typeof rnd === 'function') ? rnd : Math.random;
+  const bank = texLayerBank(layer);
+  if (!bank) return null;
   const idx = [];
   let total = 0;
   for (let i = 0; i < TEX_SLOT_COUNT; i++) {
-    if (texCustomShapes[i] && texCustomWeights[i] > 0) { idx.push(i); total += texCustomWeights[i]; }
+    if (bank.shapes[i] && bank.weights[i] > 0) { idx.push(i); total += bank.weights[i]; }
   }
   if (!total) {
-    for (let i = 0; i < TEX_SLOT_COUNT; i++) if (texCustomShapes[i]) return texCustomShapes[i];
+    for (let i = 0; i < TEX_SLOT_COUNT; i++) if (bank.shapes[i]) return bank.shapes[i];
     return null;
   }
   let r = pick() * total;
   for (let j = 0; j < idx.length; j++) {
-    r -= texCustomWeights[idx[j]];
-    if (r <= 0) return texCustomShapes[idx[j]];
+    r -= bank.weights[idx[j]];
+    if (r <= 0) return bank.shapes[idx[j]];
   }
-  return texCustomShapes[idx[idx.length - 1]];
+  return bank.shapes[idx[idx.length - 1]];
 }
 
-function clearTexCustomSlot(idx) {
+function clearTexCustomSlot(idx, side, layerIdx) {
   if (idx < 0 || idx >= TEX_SLOT_COUNT) return;
-  const had = !!texCustomShapes[idx];
-  texCustomShapes[idx] = null;
-  texCustomVer++;
+  const s = side || 'place';
+  const layers = texLayersForSide(s);
+  const li = Math.max(0, Math.min(layers.length - 1, (layerIdx == null ? 0 : layerIdx) | 0));
+  const layer = texLayerBank(layers[li]);
+  const st = texSlotStore(s);
+  if (!layer) return;
+  const had = !!layer.shapes[idx];
+  layer.shapes[idx] = null;
+  if (st) st.texVer++;
   TB_FIELD_CACHE.clear();
   texKey = '';
+  texSlotFields = [];
+  texSlotTiles = [];
   updateTexSlotsUI();
-  showToast(had ? ('已清除肌理形状槽位 ' + (idx + 1)) : ('槽位 ' + (idx + 1) + ' 是空的'));
+  showToast(had ? ('已清除肌理' + (li + 1) + ' 的形状槽位 ' + (idx + 1)) : ('槽位 ' + (idx + 1) + ' 是空的'));
 }
 
-/* ---- 槽位 UI：放置 / 绘画两个面板各一份，数值与高亮互相镜像 ---- */
-const texSlotEls = {
-  place: { prev: [], w: [], wv: [] },
-  paint: { prev: [], w: [], wv: [] }
-};
+/* ---- 槽位 UI：每层肌理各有一组 5 个（放在它自己的 ⚙ 区域里），互不影响 ---- */
+const texSlotEls = { place: [], paint: [] };
 
-function buildTexSlotsUI() {
-  ['place', 'paint'].forEach(side => {
-    const box = document.getElementById(side + 'TexSlots');
-    if (!box) return;
-    box.innerHTML = '';
-    const rec = texSlotEls[side];
-    rec.prev = []; rec.w = []; rec.wv = [];
-    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
-      const slot = document.createElement('div');
-      slot.className = 'custom-slot';
+function buildTexLayerBank(side, layerIdx, host) {
+  if (!host) return;
+  const layers = texLayersForSide(side);
+  const layer = texLayerBank(layers[layerIdx]);
+  if (!layer) return;
+  host.innerHTML = '';
+  const rec = { prev: [], w: [], wv: [], host: host };
+  for (let k = 0; k < TEX_SLOT_COUNT; k++) {
+    const cell = document.createElement('div');
+    cell.className = 'custom-slot';
 
-      const preview = document.createElement('div');
-      preview.className = 'custom-preview';
-      preview.dataset.idx = String(i);
-      preview.addEventListener('click', () => {
-        if (selecting && selectingTarget === 'texSlot' && selectingTexSlot === i) exitSelectionMode();
-        else enterTexSlotSelection(i);
-      });
-      preview.addEventListener('dblclick', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        clearTexCustomSlot(i);
-      });
-      rec.prev[i] = preview;
+    const preview = document.createElement('div');
+    preview.className = 'custom-preview';
+    preview.dataset.idx = String(k);
+    preview.title = '点击框选画布内容作为形状（双击清除）';
+    preview.addEventListener('click', () => {
+      if (selecting && selectingTarget === 'texSlot' &&
+          selectingTexSlot === k && selectingTexSide === side &&
+          selectingTexLayer === layerIdx) exitSelectionMode();
+      else enterTexSlotSelection(k, side, layerIdx);
+    });
+    preview.addEventListener('dblclick', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      clearTexCustomSlot(k, side, layerIdx);
+    });
 
-      const weightRow = document.createElement('div');
-      weightRow.className = 'custom-weight';
-      const range = document.createElement('input');
-      range.type = 'range';
-      range.min = '0'; range.max = '10'; range.step = '1';
-      range.value = String(texCustomWeights[i]);
-      range.addEventListener('input', () => onTexWeightChange(i, parseInt(range.value, 10)));
-      const val = document.createElement('i');
-      val.textContent = String(texCustomWeights[i]);
-      rec.w[i] = range;
-      rec.wv[i] = val;
-      weightRow.appendChild(range);
-      weightRow.appendChild(val);
+    const weightRow = document.createElement('div');
+    weightRow.className = 'custom-weight';
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.min = '0'; range.max = '10'; range.step = '1';
+    const w0 = layer.weights[k];
+    range.value = String(w0);
+    range.addEventListener('input', () => onTexWeightChange(k, parseInt(range.value, 10), side, layerIdx));
+    const val = document.createElement('i');
+    val.textContent = String(w0);
 
-      slot.appendChild(preview);
-      slot.appendChild(weightRow);
-      box.appendChild(slot);
+    rec.prev[k] = preview;
+    rec.w[k] = range;
+    rec.wv[k] = val;
+    weightRow.appendChild(range);
+    weightRow.appendChild(val);
+    cell.appendChild(preview);
+    cell.appendChild(weightRow);
+    host.appendChild(cell);
+  }
+  texSlotEls[side][layerIdx] = rec;
+  paintTexBank(rec, layer);
+}
+
+function paintTexBank(rec, layer) {
+  if (!rec || !layer) return;
+  const shapes = layer.shapes || [];
+  for (let k = 0; k < TEX_SLOT_COUNT; k++) {
+    const el = rec.prev[k];
+    if (!el) continue;
+    el.innerHTML = '';
+    const sh = shapes[k];
+    if (!sh) {
+      const d = document.createElement('div');
+      d.className = 'custom-empty';
+      d.textContent = '点击框选';
+      el.appendChild(d);
+    } else {
+      const c = document.createElement('canvas');
+      c.width = sh.w;
+      c.height = sh.h;
+      c.getContext('2d').drawImage(sh.cv, 0, 0);
+      el.appendChild(c);
     }
-  });
-  updateTexSlotsUI();
+    const w = (layer.weights && layer.weights[k] != null) ? layer.weights[k] : 2;
+    if (rec.w[k]) rec.w[k].value = String(w);
+    if (rec.wv[k]) rec.wv[k].textContent = String(w);
+  }
 }
 
-function onTexWeightChange(idx, newVal) {
+function onTexWeightChange(idx, newVal, side, layerIdx) {
+  const s = side || 'place';
+  const layers = texLayersForSide(s);
+  const li = Math.max(0, Math.min(layers.length - 1, (layerIdx == null ? 0 : layerIdx) | 0));
+  const layer = texLayerBank(layers[li]);
+  const st = texSlotStore(s);
+  if (!layer) return;
   let otherSum = 0;
   for (let j = 0; j < TEX_SLOT_COUNT; j++) {
-    if (j !== idx) otherSum += texCustomWeights[j];
+    if (j !== idx) otherSum += layer.weights[j];
   }
   const maxAllowed = Math.max(0, 10 - otherSum);
   const finalVal = Math.max(0, Math.min(newVal, maxAllowed));
-  texCustomWeights[idx] = finalVal;
-  ['place', 'paint'].forEach(side => {
-    const rec = texSlotEls[side];
-    if (rec.w[idx]) rec.w[idx].value = String(finalVal);
-    if (rec.wv[idx]) rec.wv[idx].textContent = String(finalVal);
-  });
-  texCustomVer++;
+  layer.weights[idx] = finalVal;
+  if (st) st.texVer++;
   TB_FIELD_CACHE.clear();
   texKey = '';
+  const rec = (texSlotEls[s] || [])[li];
+  if (rec) {
+    if (rec.w[idx]) rec.w[idx].value = String(finalVal);
+    if (rec.wv[idx]) rec.wv[idx].textContent = String(finalVal);
+  }
 }
 
 function updateTexSlotSelecting() {
   ['place', 'paint'].forEach(side => {
-    const rec = texSlotEls[side];
-    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
-      const el = rec.prev[i];
-      if (!el) continue;
-      el.classList.toggle('selecting',
-        selecting && selectingTarget === 'texSlot' && selectingTexSlot === i);
+    const list = texSlotEls[side] || [];
+    for (let i = 0; i < list.length; i++) {
+      const rec = list[i];
+      if (!rec) continue;
+      for (let k = 0; k < TEX_SLOT_COUNT; k++) {
+        const el = rec.prev[k];
+        if (!el) continue;
+        el.classList.toggle('selecting',
+          selecting && selectingTarget === 'texSlot' &&
+          selectingTexSlot === k && selectingTexSide === side && selectingTexLayer === i);
+      }
     }
   });
 }
 
 function updateTexSlotsUI() {
-  const on = (cfg.texShape === 'custom');
   ['place', 'paint'].forEach(side => {
-    const box = document.getElementById(side + 'TexSlots');
-    if (box) box.hidden = !on;
-    const rec = texSlotEls[side];
-    for (let i = 0; i < TEX_SLOT_COUNT; i++) {
-      const el = rec.prev[i];
-      if (!el) continue;
-      el.innerHTML = '';
-      const sh = texCustomShapes[i];
-      if (!sh) {
-        const d = document.createElement('div');
-        d.className = 'custom-empty';
-        d.textContent = '点击框选';
-        el.appendChild(d);
-      } else {
-        const c = document.createElement('canvas');
-        c.width = sh.w;
-        c.height = sh.h;
-        c.getContext('2d').drawImage(sh.cv, 0, 0);
-        el.appendChild(c);
-      }
-      if (rec.w[i]) rec.w[i].value = String(texCustomWeights[i]);
-      if (rec.wv[i]) rec.wv[i].textContent = String(texCustomWeights[i]);
+    const layers = texLayersForSide(side) || [];
+    const list = texSlotEls[side] || [];
+    for (let i = 0; i < layers.length; i++) {
+      const layer = texLayerBank(layers[i]);
+      const rec = list[i];
+      if (!layer || !rec) continue;
+      /* ★ 只有这一层选了「自定义」，才在它的 ⚙ 区域里显示自己的 5 个槽位 */
+      if (rec.host) rec.host.hidden = (layer.shape !== 'custom');
+      if (layer.shape === 'custom') paintTexBank(rec, layer);
     }
   });
   updateTexSlotSelecting();
 }
 
-/* 形状下拉 / 面板状态同步（两个面板一起改） */
+/* 形状下拉 / 面板状态同步：每个面板读自己作用域的值 */
 function syncTexShapeUI() {
-  ['placeTexShape', 'paintTexShape'].forEach(id => {
-    const s = document.getElementById(id);
-    if (s && s.value !== cfg.texShape) s.value = cfg.texShape;
+  const map = [['placeTexShape', 'place'], ['paintTexShape', paintSubScope()]];
+  map.forEach(function (it) {
+    const el = document.getElementById(it[0]);
+    if (!el) return;
+    const v = scopeStore(it[1]).texShape;
+    if (el.value !== v) el.value = v;
   });
+  syncTexModeChips();
   updateTexSlotsUI();
+}
+
+/* 线 / 填充 / 混合：每个面板读自己作用域的 texMode */
+function syncTexModeChips() {
+  const map = [['placeTexMode', 'place'], ['paintTexMode', paintSubScope()]];
+  map.forEach(function (it) {
+    const box = document.getElementById(it[0]);
+    if (!box) return;
+    const v = scopeStore(it[1]).texMode;
+    box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  });
 }
 
 function tbGetField(shapeKey, sizeCss, density, variant, opt) {
   opt = opt || {};
-  const edge = 0.45;   /* 遮罩边缘的噪声侵蚀程度（原来由测试笔刷的「破边」控制） */
+  const edge = 0.45;   /* 遮罩边缘的噪声侵蚀程度 */
   const drawMode = (opt.mode === 'line' || opt.mode === 'mix') ? opt.mode : 'fill';
-  /* 缓存 key 里带上「成形方式」和自定义形状的签名：换模式 / 换槽位立即重建 */
+  /* ★ 平铺参数：间距（格子步长，相对形状半径）+ 三种抖动 */
+  const gapX = Math.max(0.25, Math.min(4, (opt.gapX == null ? 1.55 : opt.gapX)));
+  const gapY = Math.max(0.25, Math.min(4, (opt.gapY == null ? 1.55 : opt.gapY)));
+  const jitS = Math.max(0, Math.min(1, opt.jitSize || 0));
+  const jitA = Math.max(0, Math.min(1, opt.jitAngle || 0));
+  const jitP = Math.max(0, Math.min(1, opt.jitPos || 0));
+  /* 叠加层只在叠加量 > 0 时才建（省一半建场时间） */
+  const withAdd = !!opt.withAdd;
+
+  /* ★ 线宽按调用方传入（每个肌理层自己的线宽） */
+  const lineCss = (opt.lineCss != null) ? opt.lineCss : (cfg.texLine || 6);
+  tbLineCss = lineCss;
+
+  /* 缓存 key 里带上所有会影响布局的参数：换一个就重建 */
   const key = shapeKey + '|' + Math.round(sizeCss) + '|' + Math.round(density * 20) + '|' +
               variant + '|' + Math.round(edge * 20) + '|' + drawMode + '|' +
-              Math.round((cfg.texLine || 0) * 10) + '|' + (opt.sig || '');
+              Math.round(lineCss * 10) + '|' +
+              Math.round(gapX * 100) + '|' + Math.round(gapY * 100) + '|' +
+              Math.round(jitS * 100) + '|' + Math.round(jitA * 100) + '|' + Math.round(jitP * 100) + '|' +
+              (withAdd ? 'a1' : 'a0') + '|' + (opt.sig || '');
   let rec = TB_FIELD_CACHE.get(key);
   if (rec) return rec;
 
@@ -14310,24 +14496,20 @@ function tbGetField(shapeKey, sizeCss, density, variant, opt) {
                            (Math.round(sizeCss) * 7919) ^
                            (Math.round(density * 1000) * 104729));
   const baseR = Math.max(2.5, sizeCss * dpr * 0.5);
-  /* 密度 > 100% 时每格叠两层（100% = 每格一个，150% = 平均每格 1.5 个） */
-  const dens  = Math.max(0.04, Math.min(1.5, density));
-  const layers = dens > 1.0001 ? 2 : 1;
-  const densL  = dens > 1.0001 ? dens * 0.5 : dens;
-  /* 格子间距：平时 ≈ 1.55R（形状刚好挨上）；密度往 150% 推时收到 1.15R
-     —— 格子比形状直径还小，形状就会一层压一层地叠住。
-     （注意不能用「固定像素封顶」来做重叠：那会让大尺寸下形状数量爆炸，
-       建一次场要几秒。） */
-  const sF   = 1.55 - 0.40 * Math.min(1, Math.max(0, (dens - 0.8) / 0.7));
-  const step = Math.max(4, baseR * sF);
-  /* 格子数封顶：尺寸很小 + 密度拉满时，格子会碎到上万个 → 建一次场要好几秒。
-     封顶后这些极端组合退化成「小颗粒稀一点」，不影响正常尺寸。 */
-  const cols = Math.max(2, Math.min(40, Math.round(T / step)));
-  const cell = T / cols;
+  const dens  = Math.max(0.02, Math.min(1, density));
 
-  /* 疏密图：用噪声瓦片的 alpha 当「这里该不该长」的低频权重，
-     于是形状会结团（有的地方堆得很实，有的地方留空）——
-     这才是自然堆积的样子，而不是均匀撒点。 */
+  /* ★ 平铺网格：步长 = 半径 × 间距。
+     瓦片宽度取整数个格子（cellW = T / colsX），所以平铺后接缝对得上。 */
+  const stepX = Math.max(3, baseR * gapX);
+  const stepY = Math.max(3, baseR * gapY);
+  const colsX = Math.max(2, Math.min(48, Math.round(T / stepX)));
+  const colsY = Math.max(2, Math.min(48, Math.round(T / stepY)));
+  const cellW = T / colsX;
+  const cellH = T / colsY;
+
+  /* 疏密图：密度 < 100% 时用噪声瓦片的 alpha 当「这里该不该长」的低频权重，
+     于是形状会结团（有的地方堆得很实，有的地方留空）。
+     密度 = 100% 时不筛，全部格子都长 → 严格平铺。 */
   const nzTile = tbNoiseTile();
   let densMap = _tbNoiseData;
   if (!densMap) {
@@ -14335,26 +14517,23 @@ function tbGetField(shapeKey, sizeCss, density, variant, opt) {
     _tbNoiseData = densMap;
   }
 
-  for (let gy = 0; gy < cols; gy++) {
-    for (let gx = 0; gx < cols; gx++) {
-      let acc = dens;
-      if (densMap) {
-        const mu = ((gx * 256 / cols) | 0) & 255, mv = ((gy * 256 / cols) | 0) & 255;
-        const nm = densMap[(mv * 256 + mu) * 4 + 3] / 255;   /* 0..1，越大越容易被啃 */
-        acc = densL * (0.45 + 1.35 * nm);
-        if (acc > 1) acc = 1;
-      } else {
-        acc = densL;
+  for (let gy = 0; gy < colsY; gy++) {
+    for (let gx = 0; gx < colsX; gx++) {
+      let p = dens;
+      if (dens < 0.999 && densMap) {
+        const mu = ((gx * 256 / colsX) | 0) & 255, mv = ((gy * 256 / colsY) | 0) & 255;
+        const nm = densMap[(mv * 256 + mu) * 4 + 3] / 255;   /* 0..1 */
+        p = Math.min(1, dens * (0.55 + 0.95 * nm));
       }
-      for (let L = 0; L < layers; L++) {
-        if (rnd() > acc) continue;
-        /* 第二层的抖动范围放大，落点偏到邻格去 → 和第一层错开叠在一起，
-           而不是两层几乎重合（重合只会变实，不会变有层次） */
-        const jit = cell * (L === 0 ? 0.9 : 1.8);
-        const cx = (gx + 0.5) * cell + (rnd() - 0.5) * jit;
-        const cy = (gy + 0.5) * cell + (rnd() - 0.5) * jit;
-        const r   = baseR * (0.55 + rnd() * 0.9);
-        const rot = rnd() * TAU;
+      if (p < 1 && rnd() > p) continue;
+
+      /* 位置：格心 + 抖动（抖动 0 = 严格网格） */
+      const cx = (gx + 0.5) * cellW + (rnd() - 0.5) * cellW * jitP;
+      const cy = (gy + 0.5) * cellH + (rnd() - 0.5) * cellH * jitP;
+
+      /* 一次「掷」出一个形状：形状 / 大小 / 角度 各自独立随机。
+         两层各掷一次，所以叠加层和镂空层不是同一个图案平移，而是两套图案。 */
+      const rollOne = () => {
         let kind = shapeKey;
         let cs = null;
         if (shapeKey === 'custom') {
@@ -14375,47 +14554,57 @@ function tbGetField(shapeKey, sizeCss, density, variant, opt) {
         /* 线模式只取几何形状：自然形状是一堆叠加的面，描边会变成一圈泡泡 */
         if (drawMode === 'line' && TB_NAT.indexOf(kind) >= 0) kind = 'p:blob';
 
-        /* 混合：每个格子自己掷一次，一半填一半描边 */
+        /* 混合：每个形状自己掷一次，一半填一半描边 */
         const dm = (drawMode === 'mix') ? ((rnd() < 0.5) ? 'fill' : 'line') : drawMode;
-        const mask = tbMaskCanvas(kind, r, rnd, edge, cs, dm);
-        const g = (rnd() < 0.5) ? gW : gB;
-        /* 极大尺寸时遮罩是按比例缩小画的，这里放大回原尺寸 */
-        const up = mask.__up || 1;
-        const half = mask.width * up / 2;
-        /* 贴边形状绕四次，平铺后看不出接缝 */
+        /* 大小：抖动 0 = 每个形状一样大 */
+        const rr2 = Math.max(1.5, baseR * (1 + (rnd() - 0.5) * 1.6 * jitS));
+        /* 角度：抖动 0 = 全部同向 */
+        const rot2 = jitA > 0 ? rnd() * TAU * jitA : 0;
+        const m = tbMaskCanvas(kind, rr2, rnd, edge, cs, dm, true);
+        const up2 = m.__up || 1;
+        return { mask: m, up: up2, half: m.width * up2 / 2, rot: rot2 };
+      };
+
+      const stamp = (o, gc, ox2, oy2) => {
+        const half = o.half, up = o.up;
+        const px0 = cx + ox2, py0 = cy + oy2;
         for (let ox = -1; ox <= 1; ox++) {
-          const px = cx + ox * T;
+          const px = px0 + ox * T;
           if (px + half < 0 || px - half > T) continue;
           for (let oy = -1; oy <= 1; oy++) {
-            const py = cy + oy * T;
+            const py = py0 + oy * T;
             if (py + half < 0 || py - half > T) continue;
-            g.save();
-            g.translate(px, py);
-            g.rotate(rot);
-            g.drawImage(mask, -half, -half, mask.width * up, mask.height * up);
-            g.restore();
+            gc.save();
+            gc.translate(px, py);
+            gc.rotate(o.rot);
+            gc.drawImage(o.mask, -half, -half, o.mask.width * up, o.mask.height * up);
+            gc.restore();
           }
         }
-      }
+      };
+
+      /* 镂空：这一格的原位 */
+      stamp(rollOne(), gB, 0, 0);
+      /* 叠加：错开半格，并且用另一组随机（形状 / 大小 / 角度都不一样） */
+      if (withAdd) stamp(rollOne(), gW, cellW * 0.5, cellH * 0.5);
     }
   }
 
-  /* 合成为灰度：形状边缘本身就是遮罩的抗锯齿 + 噪声啃过的毛边，
-     不再对整场做模糊 —— 那会把过渡区的肌理糊掉。 */
+  /* 取两张覆盖度（只留 alpha，省内存）：
+     addA   = 「叠加」层的形状覆盖
+     carveA = 「镂空」层的形状覆盖
+     形状边缘的抗锯齿 + 噪声啃过的毛边就是纹理本身，不再做整场模糊。 */
   const dW = gW.getImageData(0, 0, T, T).data;
   const dB = gB.getImageData(0, 0, T, T).data;
-  const img = gW.createImageData(T, T);
-  const d = img.data;
-  for (let i = 0, n = T * T; i < n; i++) {
-    let v = 128 + (127 * (dW[i * 4 + 3] - dB[i * 4 + 3])) / 255;
-    v = v < 0 ? 0 : (v > 255 ? 255 : v);
-    const i4 = i * 4;
-    d[i4] = d[i4 + 1] = d[i4 + 2] = v;
-    d[i4 + 3] = 255;
+  const n = T * T;
+  const addA = new Uint8Array(n);
+  const carveA = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    addA[i] = dW[i * 4 + 3];
+    carveA[i] = dB[i * 4 + 3];
   }
-  gW.putImageData(img, 0, 0);
 
-  rec = { cv: cW, data: d, T };
+  rec = { T, addA, carveA };
   if (TB_FIELD_CACHE.size > (T >= 1024 ? 6 : 24)) TB_FIELD_CACHE.delete(TB_FIELD_CACHE.keys().next().value);
   TB_FIELD_CACHE.set(key, rec);
   return rec;
@@ -14445,6 +14634,8 @@ let pmPickInit = false;
 let pmMixReady = false;
 let pmLastX = 0, pmLastY = 0;   /* 上一次拾色的落点（按走过的距离决定拾色速度） */
 let pmHist = [];                /* 最近若干落点：拾色从「笔后方」取，颜色才会被拖着走 */
+let pmLassoTint = null;         /* 套索：整块填充只能拾一次色 */
+let pmLassoMix = 0;
 
 const pmSampleCvs = document.createElement('canvas');
 pmSampleCvs.width = pmSampleCvs.height = 8;
@@ -14460,6 +14651,9 @@ function pmMixOn() {
 function pmBeginStroke() {
   pmMixReady = false;
   pmPickInit = false;
+  pmSampleCache.clear();
+  pmLassoTint = null;
+  pmLassoMix = 0;
   if (!pmMixOn()) return;
   const W = baseCvs.width, H = baseCvs.height;
   if (!pmSnapCvs) {
@@ -14513,18 +14707,31 @@ function pmRgbToHslStr(c) {
 }
 
 /* 在落点取一块底色的平均色（8×8 降采样 → 便宜又不会踩到单个像素的锯齿） */
+let pmSampleCache = new Map();   /* 取样结果缓存：按 3px 网格量化，直线重画时才不会每帧卡住 */
+
 function pmSampleAt(cssX, cssY, rCss) {
   if (!pmSnapCvs) return null;
   const W = pmSnapCvs.width, H = pmSnapCvs.height;
-  const water = Math.max(0, Math.min(1, cfg.waterAmount));
-  /* 水分越大，取色范围越宽 → 颜色被抹得更开 */
-  const rad = Math.max(2, rCss * (0.9 + 2.2 * water)) * dpr;
+  const water = Math.max(0, Math.min(2, cfg.waterAmount));
+  /* 水分越大，取色范围越宽 → 颜色被抹得更开（水 200% 时取样半径到 5.7 倍笔半径） */
+  const rad = Math.max(2, rCss * (0.9 + 2.4 * water)) * dpr;
+
+  const qx = Math.round(cssX / 3), qy = Math.round(cssY / 3);
+  const ck = qx + ',' + qy + ',' + Math.round(rad);
+  const hit = pmSampleCache.get(ck);
+  if (hit !== undefined) return hit || null;
+  const store = (v) => {
+    if (pmSampleCache.size > 900) pmSampleCache.clear();
+    pmSampleCache.set(ck, v || false);
+    return v;
+  };
+
   const x0 = Math.round(cssX * dpr - rad), x1 = Math.round(cssX * dpr + rad);
   const y0 = Math.round(cssY * dpr - rad), y1 = Math.round(cssY * dpr + rad);
   const cx0 = Math.max(0, x0), cy0 = Math.max(0, y0);
   const cx1 = Math.min(W, x1), cy1 = Math.min(H, y1);
   const cw = cx1 - cx0, ch = cy1 - cy0;
-  if (cw < 1 || ch < 1) return null;
+  if (cw < 1 || ch < 1) return store(null);
   pmSampleCtx.setTransform(1, 0, 0, 1, 0, 0);
   pmSampleCtx.globalCompositeOperation = 'copy';
   pmSampleCtx.globalAlpha = 1;
@@ -14538,15 +14745,23 @@ function pmSampleAt(cssX, cssY, rCss) {
     if (a < 8) continue;                 /* 空处不参与：不会把颜色混成黑 */
     r += d[i] * a; g += d[i + 1] * a; b += d[i + 2] * a; sum += a;
   }
-  if (sum < 8) return null;
-  return [r / sum, g / sum, b / sum];
+  if (sum < 8) return store(null);
+  return store([r / sum, g / sum, b / sum]);
+}
+
+/* 整条重画的笔迹（直线）每帧都要从起点重新拾色，否则颜色会一帧帧漂 */
+function pmResetSampling() {
+  pmPickInit = false;
+  pmHist = [];
+  pmLastX = 0;
+  pmLastY = 0;
 }
 
 /* 一个 dab 的落笔色：笔色 ⇄ 携带色，携带色沿路被底色带走 */
 function pmMixColorAt(colorStr, cssX, cssY, rCss) {
   if (!pmMixReady) return colorStr;
   const mix = Math.max(0, Math.min(1, cfg.mixAmount));
-  const water = Math.max(0, Math.min(1, cfg.waterAmount));
+  const water = Math.max(0, Math.min(2, cfg.waterAmount));
   const brush = pmParseRgb(colorStr);
 
   /* 第一下：笔上带的还是笔色（颜料是一点点被底色带走的，不是一落笔就换色）。
@@ -14568,8 +14783,8 @@ function pmMixColorAt(colorStr, cssX, cssY, rCss) {
   /* ★ 拾色点落在「笔后方」一小段：
      ── 这条尾巴随走过的距离从 0 慢慢长到 lagLen，不会一开始就猛地往回跳
        （以前是「历史不够长就对当前位置取色，够了就突然换成后面的点」→ 会看到一下变色）；
-     ── 尾巴长度随水分变短：水分越大，颜色越贴着笔尖，越像干拖。 */
-  const lagLen = Math.max(1, rCss * (1.6 - 0.9 * water));
+     ── 尾巴长度随水分变长：水分越大，颜色被拖得越远，过渡越长越平。 */
+  const lagLen = Math.max(1, rCss * (1.6 + 0.9 * water));
   let sampleAt = pmHist[0];
   {
     let acc = 0;
@@ -14584,7 +14799,8 @@ function pmMixColorAt(colorStr, cssX, cssY, rCss) {
     /* 拾色速度按「走过的距离」算，而不是按 dab 次数（快慢手一样）：
        ── L 是「走多远基本换成脚下的颜色」的特征距离：越大越慢、过渡越长；
        ── 单步再封顶 0.22，保证再快的跳动也不会一下换掉颜色。 */
-    const L = Math.max(4, rCss * (4.6 - 3.2 * water));
+    /* 特征距离随水分变长：水越大，颜色越慢才换成脚下的底色 → 平滑渐变 */
+    const L = Math.max(4, rCss * (4.6 + 3.6 * water));
     const k = Math.min(0.20, 1 - Math.exp(-step / L));
     if (k > 0.001) {
       pmPick[0] += (sample[0] - pmPick[0]) * k;
@@ -14599,6 +14815,73 @@ function pmMixColorAt(colorStr, cssX, cssY, rCss) {
     brush[1] + (pmPick[1] - brush[1]) * m,
     brush[2] + (pmPick[2] - brush[2]) * m
   ]);
+}
+
+/* ★ 套索混色：沿拖动轨迹逐点拾色，铺成一张「颜色场」再裁进套索里。
+   之前只在「下笔处」拾一次色，颜色只跟下笔位置有关 ——
+   从颜色外面划进颜色里，整块还是同一个色；现在按路径顺序拾色 + 最近点铺色，
+   划到哪儿，那块就带哪儿的色（左半边是外面的色，右半边是里面的色）。 */
+let pmLassoBrushStr = '';
+let pmLassoFieldCvs = null;
+
+function pmLassoField(pts) {
+  if (!pmMixReady || !pmMixOn() || strokeErasing) return null;
+  if (!pmLassoBrushStr || !pmSnapCvs || !pts || pts.length < 3) return null;
+
+  const brush = pmParseRgb(pmLassoBrushStr);
+  const mMix = Math.max(0, Math.min(1, cfg.mixAmount)) * 0.88;
+
+  /* 包围盒（带一点外扩，保证整块都被颜色盖住） */
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < pts.length; i++) {
+    const q = pts[i];
+    if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x;
+    if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y;
+  }
+  const pad = Math.max(10, sctx.lineWidth);
+  x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const w = x1 - x0, h = y1 - y0;
+  if (w < 4 || h < 4) return null;
+
+  /* 粗网格里直接放「这一格下面的底色」：
+     填充盖住哪里就带哪里的色 —— 从颜色外圈进颜色里，圈内的部分自然变色。
+     （比沿轨迹取色更稳：不会因为路径绕一圈而在中间切出一块楔形色块） */
+  const GW = 80;
+  const GH = Math.max(8, Math.min(140, Math.round(GW * h / w)));
+  if (!pmLassoFieldCvs) pmLassoFieldCvs = document.createElement('canvas');
+  const cv = pmLassoFieldCvs;
+  if (cv.width !== GW || cv.height !== GH) { cv.width = GW; cv.height = GH; }
+  const tg = cv.getContext('2d', { willReadFrequently: true });
+  tg.setTransform(1, 0, 0, 1, 0, 0);
+  tg.globalCompositeOperation = 'source-over';
+  tg.globalAlpha = 1;
+  tg.imageSmoothingEnabled = true;
+  tg.clearRect(0, 0, GW, GH);
+  tg.drawImage(pmSnapCvs,
+    Math.round(x0 * dpr), Math.round(y0 * dpr), Math.max(1, Math.round(w * dpr)), Math.max(1, Math.round(h * dpr)),
+    0, 0, GW, GH);
+
+  const img = tg.getImageData(0, 0, GW, GH);
+  const d = img.data;
+  let ar = 0, ag = 0, ab = 0, an = 0;
+  for (let i = 0, n = GW * GH; i < n; i++) {
+    const i4 = i * 4;
+    const a = d[i4 + 3];
+    let r0 = brush[0], g0 = brush[1], b0 = brush[2];
+    if (a >= 8) {
+      r0 = brush[0] + (d[i4]     - brush[0]) * mMix;
+      g0 = brush[1] + (d[i4 + 1] - brush[1]) * mMix;
+      b0 = brush[2] + (d[i4 + 2] - brush[2]) * mMix;
+      ar += r0; ag += g0; ab += b0; an++;
+    }
+    d[i4] = r0; d[i4 + 1] = g0; d[i4 + 2] = b0; d[i4 + 3] = 255;
+  }
+  tg.putImageData(img, 0, 0);
+
+  if (!an) { ar = brush[0]; ag = brush[1]; ab = brush[2]; an = 1; }
+  const avg = 'rgb(' + Math.round(ar / an) + ',' + Math.round(ag / an) + ',' + Math.round(ab / an) + ')';
+
+  return { cv, x: x0, y: y0, w, h, avg };
 }
 
 /* =========================================================
@@ -14616,78 +14899,269 @@ const TEX_SHAPE_MAP = {
   circle: 'circle', arc: 'arc', line: 'line', cross: 'cross',
   spokes: 'spokes', blob: 'blob', custom: 'custom'
 };
-let texTile = null, texKey = '';
+let texTiles = null, texKey = '';
 let texOffX = 0, texOffY = 0, texRot = 0;
 
-function texActive() {
-  if (cfg.texAmount <= 0.002) return false;
-  if (strokeErasing) return false;
-  if (strokeBlend === 'destination-out') return false;
-  return (cfg.tool === 'place' || cfg.tool === 'paint');
+/* ★ 肌理 1~5：每层 { on:0~1, mode, color, region:1|2|3 }（TEX_SLOT_COUNT 已在上方定义） */
+const TEX_MODE_OPTIONS = [
+  ['multiply', '正片叠底'], ['screen', '滤色'], ['overlay', '叠加'],
+  ['darken', '变暗'], ['lighten', '变亮'], ['color-dodge', '颜色减淡'],
+  ['color-burn', '颜色加深'], ['hard-light', '强光'], ['soft-light', '柔光'],
+  ['difference', '差值'], ['exclusion', '排除'], ['hue', '色相'],
+  ['saturation', '饱和度'], ['color', '颜色'], ['luminosity', '明度'],
+  ['carve', '镂空']
+];
+const TEX_SHAPE_OPTIONS = [
+  ['random', '随机'], ['poly', '多边形'], ['star', '星形'], ['rect', '矩形'],
+  ['circle', '圆'], ['arc', '扇形'], ['line', '线'], ['cross', '十字'],
+  ['spokes', '放射'], ['blob', '墨块'], ['custom', '自定义']
+];
+function texDefaultLayers() {
+  /* 注意：这个函数在文件顶部（TOOL_SCOPES 初始化）就会被调用，
+     此时后面的 const TEX_SLOT_COUNT 还在 TDZ 里，所以这里用字面量 5。
+     ★ 形状 / 线填充 / 尺寸 / 线宽 / 密度 / 间距 / 抖动 都是每层独立的。 */
+  const out = [];
+  for (let i = 0; i < 5; i++) {
+    out.push({
+      on: 0, mode: 'multiply', color: '#000000', region: 1,
+      shape: 'random', shapeMode: 'fill', size: 48, line: 6,
+      density: 1, gapX: 2.0, gapY: 2.0,
+      jitSize: 0, jitAngle: 0, jitPos: 0,
+      /* ★ 自定义形状槽位也属于每一层：5 个遮罩 + 权重 */
+      shapes: new Array(5).fill(null),
+      weights: [2, 2, 2, 2, 2]
+    });
+  }
+  return out;
 }
 
-function texBuildTile() {
-  const mode = (cfg.texMode === 'line' || cfg.texMode === 'mix') ? cfg.texMode : 'fill';
-  const sig = texCustomSignature();
-  const key = cfg.texShape + '|' + Math.round(cfg.texSize) + '|' +
-              Math.round(cfg.texDensity * 100) + '|' +
-              Math.round(cfg.texAmount * 100) + '|' + mode + '|' +
-              Math.round((cfg.texLine || 0) * 10) + '|' + sig;
-  if (texTile && texKey === key) return texTile;
-  const sk = TEX_SHAPE_MAP[cfg.texShape] || 'random';
-  const f = tbGetField(sk, cfg.texSize, cfg.texDensity, 0, {
+function texActive() {
+  if (strokeErasing) return false;
+  if (strokeBlend === 'destination-out') return false;
+  if (cfg.tool !== 'place' && cfg.tool !== 'paint') return false;
+  const ls = cfg.texLayers;
+  if (!ls) return false;
+  for (let i = 0; i < ls.length; i++) {
+    if (ls[i] && (ls[i].on || 0) > 0.002) return true;
+  }
+  return false;
+}
+
+/* ★ 每个肌理层一份形状场：
+   形状 / 线填充 / 尺寸 / 线宽 / 密度 / 间距 / 抖动 全部按层独立。 */
+let texSlotTiles = [];
+let texSlotFields = [];
+function texBuildField(slot, idx) {
+  const shape  = slot.shape || 'random';
+  const mode   = (slot.shapeMode === 'line' || slot.shapeMode === 'mix') ? slot.shapeMode : 'fill';
+  const size    = (slot.size    != null) ? slot.size    : 48;
+  const lineCss = (slot.line    != null) ? slot.line    : 6;
+  const density = (slot.density != null) ? slot.density : 1;
+  const gapX    = (slot.gapX    != null) ? slot.gapX    : 2.0;
+  const gapY    = (slot.gapY    != null) ? slot.gapY    : 2.0;
+  const jitS    = slot.jitSize  || 0;
+  const jitA    = slot.jitAngle || 0;
+  const jitP    = slot.jitPos   || 0;
+  const sig = texCustomSignature(slot);
+  const key = shape + '|' + Math.round(size) + '|' + Math.round(density * 100) + '|' + mode + '|' +
+              Math.round(lineCss * 10) + '|' +
+              Math.round(gapX * 100) + '|' + Math.round(gapY * 100) + '|' +
+              Math.round(jitS * 100) + '|' + Math.round(jitA * 100) + '|' +
+              Math.round(jitP * 100) + '|' + sig;
+  const cached = texSlotFields[idx];
+  if (cached && cached.key === key) return cached.f;
+
+  const sk = TEX_SHAPE_MAP[shape] || 'random';
+  /* withAdd 恒为 true：叠加 / 镂空两种覆盖度都要用到 */
+  const f = tbGetField(sk, size, density, 0, {
     mode: mode,
     sig: sig,
-    pick: pickTexCustomShape
+    pick: function (rnd) { return pickTexCustomShape(rnd, slot); },
+    gapX: gapX,
+    gapY: gapY,
+    jitSize: jitS,
+    jitAngle: jitA,
+    jitPos: jitP,
+    withAdd: true,
+    lineCss: lineCss
   });
-  const T = f.T;
+  texSlotFields[idx] = { key, f };
+  texSlotTiles[idx] = null;    /* 形状场换了，这层的瓦片也要重建 */
+  return f;
+}
+
+/* 单层瓦片：RGB = 该层颜色（镂空层无所谓），alpha = 形状覆盖 × 强度 */
+function texTileForSlot(f, slot, idx) {
+  const amt = Math.max(0, Math.min(1, slot.on || 0));
+  const carve = slot.mode === 'carve';
+  const col = carve ? '#000000' : (slot.color || '#000000');
+  const key = amt.toFixed(4) + '|' + (carve ? 'c' : 'a') + '|' + col;
+  const cached = texSlotTiles[idx];
+  if (cached && cached.key === key) return cached.cv;
+
+  const T = f.T, n = T * T;
   const cv = document.createElement('canvas');
   cv.width = cv.height = T;
   const g = cv.getContext('2d');
   const img = g.createImageData(T, T);
-  const d = img.data, src = f.data;
-  const amt = Math.max(0, Math.min(1, cfg.texAmount));
-  for (let i = 0, n = T * T; i < n; i++) {
-    const v = (src[i * 4] - 128) / 127;      /* -1（推回底色）..+1（推向笔色） */
-    let m = 1 + v * amt;                     /* 只有「推回底色」的形状挖洞 */
-    if (m < 0) m = 0; else if (m > 1) m = 1;
+  const d = img.data;
+  const rgb = hexToRgb(col);
+  const src = carve ? f.carveA : f.addA;
+  for (let i = 0; i < n; i++) {
     const i4 = i * 4;
-    d[i4] = d[i4 + 1] = d[i4 + 2] = 255;
-    d[i4 + 3] = m * 255;
+    d[i4]     = rgb[0];
+    d[i4 + 1] = rgb[1];
+    d[i4 + 2] = rgb[2];
+    d[i4 + 3] = Math.round((src[i] / 255) * amt * 255);
   }
   g.putImageData(img, 0, 0);
-  texTile = cv;
-  texKey = key;
+  texSlotTiles[idx] = { key, cv };
   return cv;
 }
 
-/* 起笔：换一个相位（平移 + 90° 旋转），同一笔的纹理不会跳 */
+/* 合成用的临时画布（整幅大小，复用） */
+const texBaseCvs = document.createElement('canvas');
+const texBaseCtx = texBaseCvs.getContext('2d');
+const texMaskCvs = document.createElement('canvas');
+const texMaskCtx = texMaskCvs.getContext('2d');
+const texSrcCvs  = document.createElement('canvas');
+const texSrcCtx  = texSrcCvs.getContext('2d');
+
+function texEnsure(cv, ctx, w, h) {
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.filter = 'none';
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* 区域掩膜（基于原始笔迹 alpha）：
+   1 全   —— 整笔，跟随软硬边
+   2 边缘 —— 4a(1-a)，只有羽化过渡带
+   3 中心 —— a⁶，只有实心部分
+   全部用 canvas 合成实现，避免逐像素读写。 */
+function texBuildMask(region) {
+  const W = texBaseCvs.width, H = texBaseCvs.height;
+  texEnsure(texMaskCvs, texMaskCtx, W, H);
+  const m = texMaskCtx;
+  m.clearRect(0, 0, W, H);
+  m.drawImage(texBaseCvs, 0, 0);
+  if (region === 1) return texMaskCvs;
+
+  if (region === 3) {
+    /* a^6：软边被彻底压掉，只留实心区域。
+       （a² 太温和，羽化带上仍有 25% 纹理，看起来和「全」几乎一样） */
+    m.globalCompositeOperation = 'destination-in';
+    for (let k = 0; k < 4; k++) m.drawImage(texBaseCvs, 0, 0);
+    m.globalCompositeOperation = 'source-over';
+    return texMaskCvs;
+  }
+
+  /* region 2：先算 a(1-a) */
+  const s = texSrcCtx;
+  texEnsure(texSrcCvs, s, W, H);
+  s.clearRect(0, 0, W, H);
+  s.fillStyle = '#ffffff';
+  s.fillRect(0, 0, W, H);
+  s.globalCompositeOperation = 'destination-out';
+  s.drawImage(texBaseCvs, 0, 0);      /* s = 1 - a */
+  s.globalCompositeOperation = 'source-over';
+
+  m.globalCompositeOperation = 'destination-in';
+  m.drawImage(texSrcCvs, 0, 0);       /* m = a(1-a) */
+  m.globalCompositeOperation = 'source-over';
+
+  /* ×4：lighter 叠 4 次，把峰值抬到 1 */
+  texEnsure(texSrcCvs, s, W, H);
+  s.clearRect(0, 0, W, H);
+  s.globalCompositeOperation = 'lighter';
+  for (let k = 0; k < 4; k++) s.drawImage(texMaskCvs, 0, 0);
+  s.globalCompositeOperation = 'source-over';
+
+  texEnsure(texMaskCvs, m, W, H);
+  m.clearRect(0, 0, W, H);
+  m.drawImage(texSrcCvs, 0, 0);
+
+  /* 收窄成更明确的环带：(4a(1-a))²，只在羽化带最中间出现 */
+  texEnsure(texSrcCvs, s, W, H);
+  s.clearRect(0, 0, W, H);
+  s.drawImage(texMaskCvs, 0, 0);
+  m.globalCompositeOperation = 'destination-in';
+  m.drawImage(texSrcCvs, 0, 0);
+  m.globalCompositeOperation = 'source-over';
+  return texMaskCvs;
+}
+
+/* 起笔：换一个相位（只平移，不旋转 —— 旋转会把 X/Y 间距调换） */
 function texBeginStroke() {
   if (!texActive()) return;
   texOffX = (Math.random() * 512) | 0;
   texOffY = (Math.random() * 512) | 0;
-  texRot = ((Math.random() * 4) | 0) * 90;
+  texRot = 0;
 }
 
-/* 把模板乘进一张笔迹缓冲的 alpha */
+/* 把肌理乘进一张笔迹缓冲 */
 function texApplyToCanvas(cvs, ctx) {
   if (!texActive()) return;
-  const tile = texBuildTile();
-  const pat = ctx.createPattern(tile, 'repeat');
-  if (!pat) return;
-  try {
-    const m = new DOMMatrix();
-    m.translateSelf(texOffX, texOffY);
-    if (texRot) m.rotateSelf(texRot);
-    pat.setTransform(m);
-  } catch (e) {}
+  const slots = cfg.texLayers;
+  const W = cvs.width, H = cvs.height;
+
+  /* 按区域分组：同一区域的层共用一张掩膜 */
+  const groups = { 1: [], 2: [], 3: [] };
+  for (let i = 0; i < slots.length && i < TEX_SLOT_COUNT; i++) {
+    const sl = slots[i];
+    if (!sl || (sl.on || 0) <= 0.002) continue;
+    const r = (sl.region === 2 || sl.region === 3) ? sl.region : 1;
+    groups[r].push(i);
+  }
+  if (!groups[1].length && !groups[2].length && !groups[3].length) return;
+
+  /* 先存一份「加肌理之前」的笔迹：掩膜必须基于原始形状，
+     否则第二组算掩膜时笔迹已经被前一组改过。 */
+  texEnsure(texBaseCvs, texBaseCtx, W, H);
+  texBaseCtx.clearRect(0, 0, W, H);
+  texBaseCtx.drawImage(cvs, 0, 0);
+
+  texEnsure(texSrcCvs, texSrcCtx, W, H);
+  const sc = texSrcCtx;
+
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.globalCompositeOperation = 'destination-in';
-  ctx.globalAlpha = 1;
   ctx.filter = 'none';
-  ctx.fillStyle = pat;
-  ctx.fillRect(0, 0, cvs.width, cvs.height);
+  ctx.globalAlpha = 1;
+
+  for (const reg of [1, 2, 3]) {
+    if (!groups[reg].length) continue;
+    const mask = texBuildMask(reg);
+    for (const idx of groups[reg]) {
+      const sl = slots[idx];
+      const f = texBuildField(sl, idx);   /* ★ 每层自己的形状场 */
+      const tile = texTileForSlot(f, sl, idx);
+      const pat = ctx.createPattern(tile, 'repeat');
+      if (!pat) continue;
+      try {
+        const mtx = new DOMMatrix();
+        /* 每层错开相位，5 层图案不会完全重合 */
+        mtx.translateSelf(texOffX + idx * 137, texOffY + idx * 211);
+        if (texRot) mtx.rotateSelf(texRot);
+        pat.setTransform(mtx);
+      } catch (e) {}
+
+      /* 纹理先铺满，再用区域掩膜裁掉不该出现的部分 ——
+         这一步同时修掉了旧版「叠加会铺满整屏」的问题：
+         纹理只保留在笔迹 alpha 范围内，画布其余地方不会被混合模式染上颜色。 */
+      texEnsure(texSrcCvs, sc, W, H);
+      sc.clearRect(0, 0, W, H);
+      sc.fillStyle = pat;
+      sc.fillRect(0, 0, W, H);
+      sc.globalCompositeOperation = 'destination-in';
+      sc.drawImage(mask, 0, 0);
+      sc.globalCompositeOperation = 'source-over';
+
+      ctx.globalCompositeOperation = (sl.mode === 'carve') ? 'destination-out' : (sl.mode || 'multiply');
+      ctx.drawImage(texSrcCvs, 0, 0);
+    }
+  }
   ctx.restore();
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
@@ -15668,7 +16142,23 @@ function redrawLasso(straight) {
     return;
   }
 
-  if (isFill && fillSectorColors) {
+  const mixField = isFill ? pmLassoField(pts) : null;
+
+  if (mixField) {
+    /* ★ 套索混色：整块按「手划过的轨迹」上色（颜色场裁进路径里） */
+    g.fillStyle = mixField.avg;
+    g.fill();
+    g.save();
+    g.clip();
+    g.imageSmoothingEnabled = true;
+    /* 粗网格放大时会有一格一格的台阶 → 用一点模糊抹平（量随格子大小走） */
+    try { g.filter = 'blur(' + Math.max(1, (mixField.w / 80) * 1.1).toFixed(2) + 'px)'; } catch (e) {}
+    g.drawImage(mixField.cv, mixField.x, mixField.y, mixField.w, mixField.h);
+    g.filter = 'none';
+    g.restore();
+    g.strokeStyle = mixField.avg;
+    g.stroke();
+  } else if (isFill && fillSectorColors) {
     const cx = strokeOriginX;
     const cy = strokeOriginY;
 
@@ -16065,6 +16555,11 @@ function getSoftBrushStamp(radiusCss, hardness, color) {
 function drawGradientLine(x, y) {
   clearStrokeBuf();
 
+  /* ★ 混色：直线每帧都整条重画，拾色状态必须从起点重置，
+     否则 pmPick / 轨迹会一帧帧累积，颜色越画越偏。 */
+  const pmMixLine = pmMixOn() && !strokeErasing;
+  if (pmMixLine) pmResetSampling();
+
   const x0 = strokeOriginX;
   const y0 = strokeOriginY;
 
@@ -16149,7 +16644,7 @@ function drawGradientLine(x, y) {
 
   /* ===== 起点=终点：单点 ===== */
   if (dist < 0.5) {
-  const col = gradientDabColor(0, 0);
+  let col = gradientDabColor(0, 0);
   const rot = dabRot;
   const roundness = gradientLineRound;
   const rx = bw / 2;
@@ -16162,6 +16657,8 @@ function drawGradientLine(x, y) {
     ptX = nd.x;
     ptY = nd.y;
   }
+  /* ★ 混色：单点同样拾色 */
+  if (pmMixLine) col = pmMixColorAt(col, ptX, ptY, Math.max(1, rx));
 
   const pointAlpha = cfg.gradientAlphaOn
     ? (cfg.gradientReverse ? baseAlpha : 0)
@@ -16295,7 +16792,7 @@ function drawGradientLine(x, y) {
         if (a < 0.003) continue;
       }
 
-      const col = gradientDabColor(t, i);
+      let col = gradientDabColor(t, i);
       const props = computeDabProps(i);
       const rot = dirPart + props.angleRad;
       const rx = props.bw / 2;
@@ -16314,6 +16811,8 @@ function drawGradientLine(x, y) {
         dabX = nd.x;
         dabY = nd.y;
       }
+      /* ★ 混色：沿直线逐 dab 拾色（dab 顺序固定，重画结果一致） */
+      if (pmMixLine) col = pmMixColorAt(col, dabX, dabY, Math.max(1, rx));
 
       if (useCustomDab) {
         sctx.save();
@@ -16347,7 +16846,7 @@ function drawGradientLine(x, y) {
         : baseAlpha;
       if (lastA >= 0.003) {
         const idx = n + 1;
-        const col = gradientDabColor(1, idx);
+        let col = gradientDabColor(1, idx);
         const props = computeDabProps(idx);
         const rot = dirPart + props.angleRad;
         const rx = props.bw / 2;
@@ -16362,6 +16861,7 @@ function drawGradientLine(x, y) {
           lastDabX = nd.x;
           lastDabY = nd.y;
         }
+        if (pmMixLine) col = pmMixColorAt(col, lastDabX, lastDabY, Math.max(1, rx));
 
         if (useCustomDab) {
           sctx.save();
@@ -16487,6 +16987,11 @@ function startPaintStroke(x, y, pressure) {
     strokeAlpha = 1;             // alpha 已烘焙进 strokeBuf
     strokeIsPaint = true;
 
+    /* ★ 混色 / 水分 + 肌理：直线同样要存底色快照、换一个纹理相位
+       （漏了这一步 → 直线模式混色完全没反应） */
+    pmBeginStroke();
+    texBeginStroke();
+
     /* 每笔一个种子：用于「随机颜色」模式下让沿直线的每个 dab 稳定取随机色 */
     gradientSeed = Math.random() * 1000;
 
@@ -16531,6 +17036,8 @@ function startPaintStroke(x, y, pressure) {
     initFillSectors();
     const rgb = fillSectorColors[0];
     strokeColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    /* 混色的基准色（拾色时以它为准，不能用已经被混过的 strokeColor） */
+    pmLassoBrushStr = strokeColor;
   } else if (strokeErasing) {
     strokeColor = '#ffffff';
   } else {
@@ -16552,9 +17059,14 @@ function startPaintStroke(x, y, pressure) {
 
   /* 套索是整块填充、没有逐 dab 的颜色 → 在起笔处拾一次色，整块按这个色混 */
   if (strokePaintMode === 'lasso' && pmMixOn() && !strokeErasing) {
-    strokeColor = pmMixColorAt(strokeColor, x, y, Math.max(6, cfg.bWidth / 2));
+    const r0 = Math.max(6, cfg.bWidth / 2);
+    strokeColor = pmMixColorAt(strokeColor, x, y, r0);
     sctx.strokeStyle = strokeColor;
     sctx.fillStyle = strokeColor;
+    /* 套索填充走的是 fillSectorColors（扇区色块），不吃 strokeColor →
+       把拾到的底色记下来，buildSectorCanvas 里按混色比例压进每个扇区色 */
+    pmLassoTint = pmSampleAt(x, y, r0);
+    pmLassoMix = Math.max(0, Math.min(1, cfg.mixAmount)) * 0.88;
   }
 
   lastPt.x = smoothPt.x = x;
@@ -17112,6 +17624,21 @@ function updateBrushCursor(x, y, e) {
     brushCursor.style.height = size + 'px';
     brushCursor.style.borderColor = 'rgba(255,214,102,.95)';   // 黄色 = 调尺寸中
     brushCursor.style.boxShadow = '0 0 0 1px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,214,102,.35)';
+    return;
+  }
+
+  /* ★ 阵列模式：常显圆形落点光标，直径 = 当前阵列落点的形状尺寸
+     （画笔笔宽 / 散布形状尺寸 / 套索落点 / 渐变线宽，和阵列实际用的一致） */
+  if (arrayMode) {
+    const rawSize = arraySize();
+    const size = Math.max(4, Math.min(900, rawSize * viewScale));
+    brushCursor.style.display = 'block';
+    brushCursor.style.left = x + 'px';
+    brushCursor.style.top  = y + 'px';
+    brushCursor.style.width  = size + 'px';
+    brushCursor.style.height = size + 'px';
+    brushCursor.style.borderColor = 'rgba(110,231,255,.85)';   // 青色 = 阵列落点
+    brushCursor.style.boxShadow = '0 0 0 1px rgba(0,0,0,.55), inset 0 0 0 1px rgba(110,231,255,.32)';
     return;
   }
 
@@ -20181,6 +20708,11 @@ function exitArrayMode() {
   arrayPointerId = null;
   document.body.classList.remove('size-adjust');   /* 退出时别把尺寸光标的状态留在 body 上 */
   arrayPanelSync();
+  if (typeof updateBrushCursor === 'function') {
+    const ex = (typeof lastClientX === 'number') ? lastClientX : window.innerWidth / 2;
+    const ey = (typeof lastClientY === 'number') ? lastClientY : window.innerHeight / 2;
+    updateBrushCursor(ex, ey, null);
+  }
   if (typeof updateUIState === 'function') updateUIState();   // 套索自定义画笔回到置灰
   renderView();
 }
@@ -20195,6 +20727,12 @@ function enterArrayMode() {
   arrayActive = false;
   arrayPts = [];
   arrayPanelSync();
+  /* ★ 立刻显示圆形落点光标（不用等鼠标移动） */
+  if (typeof updateBrushCursor === 'function') {
+    const ex = (typeof lastClientX === 'number') ? lastClientX : window.innerWidth / 2;
+    const ey = (typeof lastClientY === 'number') ? lastClientY : window.innerHeight / 2;
+    updateBrushCursor(ex, ey, null);
+  }
   if (typeof updateUIState === 'function') updateUIState();   // 套索自定义画笔变为可编辑
   renderView();
 }
@@ -26527,69 +27065,308 @@ if (eContiguousEl) {
   });
 }
 
-(function initMixTexPanels() {
-  /* 两个面板共用一份 cfg：任一侧拖动，另一侧同步数值与标签 */
-  const pair = (idA, idB, get, set, fmt) => {
-    const a = document.getElementById(idA);
-    const b = document.getElementById(idB);
-    if (!a && !b) return;
-    const aOut = document.getElementById(idA + 'Val');
-    const bOut = document.getElementById(idB + 'Val');
-    const apply = (src) => {
-      const v = parseFloat(src.value);
-      set(v);
-      if (aOut) aOut.textContent = fmt(v);
-      if (bOut) bOut.textContent = fmt(v);
-      const other = (src === a) ? b : a;
-      if (other && other.value !== src.value) other.value = src.value;
-    };
-    if (a) a.addEventListener('input', () => apply(a));
-    if (b) b.addEventListener('input', () => apply(b));
-    /* 用 HTML 里的默认值初始化一次（和 cfg 默认值一致） */
-    apply(a || b);
-  };
+/* ★ 混色 / 水分 / 肌理 的滑杆定义：name（面板里的 id 后缀）, 存储键, 显示倍数 */
+const TEX_RANGE_DEFS = [
+  ['Mix',        'mixAmount',   100],
+  ['Water',      'waterAmount', 100],
+  ['TexSize',    'texSize',     1],
+  ['TexLine',    'texLine',     1],
+  ['TexDensity', 'texDensity',  100],
+  ['TexGapX',    'texGapX',     100],
+  ['TexGapY',    'texGapY',     100],
+  ['TexJitSize', 'texJitSize',  100],
+  ['TexJitAngle','texJitAngle', 100],
+  ['TexJitPos',  'texJitPos',   100]
+];
 
-  pair('placeMix',     'paintMix',     () => cfg.mixAmount,   v => { cfg.mixAmount = v / 100; },   v => v + '%');
-  pair('placeWater',   'paintWater',   () => cfg.waterAmount, v => { cfg.waterAmount = v / 100; }, v => v + '%');
-  pair('placeTexSize', 'paintTexSize', () => cfg.texSize,     v => { cfg.texSize = v; texKey = ''; }, v => String(v));
-  pair('placeTexLine', 'paintTexLine', () => cfg.texLine,     v => { cfg.texLine = v; texKey = ''; }, v => String(v));
-  pair('placeTexAmount', 'paintTexAmount', () => cfg.texAmount, v => { cfg.texAmount = v / 100; texKey = ''; }, v => v + '%');
-  pair('placeTexDensity', 'paintTexDensity', () => cfg.texDensity, v => { cfg.texDensity = v / 100; texKey = ''; }, v => v + '%');
+function texSideScope(side) {
+  return (side === 'place') ? 'place' : paintSubScope();
+}
 
-  /* 形状：两个下拉同步 */
-  const shapeA = document.getElementById('placeTexShape');
-  const shapeB = document.getElementById('paintTexShape');
-  const setShape = (v) => {
-    cfg.texShape = v;
-    texKey = '';
-    [shapeA, shapeB].forEach(s => { if (s && s.value !== v) s.value = v; });
-    updateTexSlotsUI();
-    if (v !== 'custom') exitSelectionMode();
-  };
-  [shapeA, shapeB].forEach(s => {
-    if (s) s.addEventListener('change', () => setShape(s.value));
-  });
-  setShape(cfg.texShape);
-
-  /* 肌理形状的成形方式：线 / 填充 / 混合（和放置的绘制模式一个意思） */
-  const modeRows = ['placeTexMode', 'paintTexMode'].map(id => document.getElementById(id)).filter(Boolean);
-  const setTexMode = (v) => {
-    cfg.texMode = (v === 'line' || v === 'mix') ? v : 'fill';
-    texKey = '';
-    modeRows.forEach(box => {
-      box.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === cfg.texMode));
+/* ★ 切换工具 / 绘画子模式时调用：把两个面板上的滑杆、下拉、成形方式、
+   混合模式、笔头类型全部重读成「当前作用域」的值。
+   —— 放置调的数值只属于放置，画笔 / 套索 / 直线各记各的，互不覆盖。 */
+function syncMixTexUI() {
+  TEX_RANGE_DEFS.forEach(function (def) {
+    const name = def[0], key = def[1], div = def[2];
+    ['place', 'paint'].forEach(function (side) {
+      const el = document.getElementById(side + name);
+      if (!el) return;
+      const st  = scopeStore(texSideScope(side));
+      const raw = Math.round((st[key] == null ? 0 : st[key]) * div);
+      if (el.value !== String(raw)) el.value = String(raw);
+      const out = document.getElementById(side + name + 'Val');
+      if (out) out.textContent = (div === 1) ? String(raw) : (raw + '%');
     });
-  };
-  modeRows.forEach(box => {
-    box.addEventListener('click', e => {
+  });
+
+  /* 混合模式：每个作用域一份 */
+  const blendEl = document.getElementById('blend');
+  if (blendEl && blendEl.value !== cfg.blend) blendEl.value = cfg.blend;
+
+  /* 肌理 1~5：每层强度 / 叠加模式 / 颜色 / 区域 */
+  syncTexLayersUI();
+
+  /* 肌理形状下拉 + 线/填充/混合 + 槽位 */
+  syncTexShapeUI();
+
+  /* 笔头类型（纯色 / 图案）也按作用域，派生画布要跟着重建 */
+  if (typeof syncBrushModeUI === 'function') syncBrushModeUI();
+  if (typeof refreshBrushShape === 'function' && typeof customBrushShapes === 'object') {
+    for (const k of Object.keys(customBrushShapes)) refreshBrushShape(k);
+  }
+}
+
+/* ★ 肌理 1~5 面板：每层一行（强度 / 叠加模式 / 颜色 / 区域），
+   两套 UI，数据各自存在自己的作用域里 */
+function texLayersForSide(side) {
+  const st = scopeStore(texSideScope(side));
+  if (!Array.isArray(st.texLayers)) st.texLayers = texDefaultLayers();
+  while (st.texLayers.length < TEX_SLOT_COUNT) {
+    st.texLayers.push(texDefaultLayers()[0]);
+  }
+  return st.texLayers;
+}
+
+function buildTexLayersUI(side) {
+  const box = document.getElementById(side + 'TexLayers');
+  if (!box || box.dataset.built === '1') return;
+  const modeOpts = TEX_MODE_OPTIONS.map(function (o) {
+    return '<option value="' + o[0] + '">' + o[1] + '</option>';
+  }).join('');
+  const shapeOpts = TEX_SHAPE_OPTIONS.map(function (o) {
+    return '<option value="' + o[0] + '">' + o[1] + '</option>';
+  }).join('');
+  let html = '';
+  for (let i = 0; i < TEX_SLOT_COUNT; i++) {
+    html += '<div class="tex-layer" data-i="' + i + '">' +
+      '<div class="tl-head"><span>肌理' + (i + 1) + '</span>' +
+        '<span class="tl-headr"><i class="tl-val">0%</i>' +
+        '<button type="button" class="tl-more" title="形状 / 线填充 / 尺寸 / 线宽 / 密度 / 间距 / 抖动">⚙</button></span></div>' +
+      '<input class="tl-range" type="range" min="0" max="100" value="0">' +
+      '<div class="tl-opts">' +
+        '<select class="tl-mode">' + modeOpts + '</select>' +
+        '<input class="tl-color" type="color" value="#000000">' +
+        '<select class="tl-region">' +
+          '<option value="1">全</option><option value="2">边</option><option value="3">心</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="tl-detail" hidden>' +
+        '<div class="row"><span>形状</span><select class="tl-shape">' + shapeOpts + '</select></div>' +
+        '<div class="chips tl-chips">' +
+          '<button type="button" data-v="line">线</button>' +
+          '<button type="button" data-v="fill" class="on">填充</button>' +
+          '<button type="button" data-v="mix">混合</button>' +
+        '</div>' +
+        '<div class="row"><span>尺寸</span><input class="tl-size" type="range" min="6" max="400" value="48"><i class="tl-size-v">48</i></div>' +
+        '<div class="row"><span>线宽</span><input class="tl-line" type="range" min="1" max="60" value="6"><i class="tl-line-v">6</i></div>' +
+        '<div class="row"><span>密度</span><input class="tl-density" type="range" min="5" max="100" value="100"><i class="tl-density-v">100%</i></div>' +
+        '<div class="row"><span>间距 X</span><input class="tl-gapx" type="range" min="30" max="300" value="200"><i class="tl-gapx-v">200%</i></div>' +
+        '<div class="row"><span>间距 Y</span><input class="tl-gapy" type="range" min="30" max="300" value="200"><i class="tl-gapy-v">200%</i></div>' +
+        '<div class="row"><span>大小抖动</span><input class="tl-jits" type="range" min="0" max="100" value="0"><i class="tl-jits-v">0%</i></div>' +
+        '<div class="row"><span>角度抖动</span><input class="tl-jita" type="range" min="0" max="100" value="0"><i class="tl-jita-v">0%</i></div>' +
+        '<div class="row"><span>位置抖动</span><input class="tl-jitp" type="range" min="0" max="100" value="0"><i class="tl-jitp-v">0%</i></div>' +
+        '<div class="tl-bank" hidden></div>' +
+      '</div>' +
+    '</div>';
+  }
+  box.innerHTML = html;
+  box.dataset.built = '1';
+
+  box.querySelectorAll('.tex-layer').forEach(function (row) {
+    const i = parseInt(row.dataset.i, 10);
+    const q = function (cls) { return row.querySelector('.' + cls); };
+    const slot = function () { return texLayersForSide(side)[i]; };
+
+    /* ★ 这一层自己的 5 个自定义形状槽位（塞在 ⚙ 展开区里） */
+    buildTexLayerBank(side, i, q('tl-bank'));
+
+    /* 展开 / 收起该层的形状参数 */
+    const more = q('tl-more'), detail = q('tl-detail');
+    more.addEventListener('click', function () {
+      const open = detail.hidden;
+      detail.hidden = !open;
+      more.classList.toggle('on', open);
+    });
+
+    const rng = q('tl-range'), val = q('tl-val');
+    rng.addEventListener('input', function () {
+      slot().on = parseFloat(rng.value) / 100;
+      val.textContent = rng.value + '%';
+    });
+    q('tl-mode').addEventListener('change', function (e) {
+      slot().mode = e.target.value;
+      texSlotTiles[i] = null;
+    });
+    q('tl-color').addEventListener('input', function (e) {
+      slot().color = e.target.value;
+      texSlotTiles[i] = null;
+    });
+    q('tl-region').addEventListener('change', function (e) {
+      slot().region = parseInt(e.target.value, 10);
+    });
+
+    /* ── 每层独立的形状几何参数 ── */
+    q('tl-shape').addEventListener('change', function (e) {
+      slot().shape = e.target.value;
+      texSlotFields[i] = null;
+      texSlotTiles[i] = null;
+      if (e.target.value === 'custom') {
+        /* 选自定义 → 这一层的 5 个槽位立刻出现（在 ⚙ 区域底部） */
+      } else if (selecting && selectingTarget === 'texSlot') {
+        exitSelectionMode();
+      }
+      updateTexSlotsUI();
+    });
+    row.querySelector('.tl-chips').addEventListener('click', function (e) {
       const btn = e.target.closest('button');
-      if (btn) setTexMode(btn.dataset.v);
+      if (!btn) return;
+      const v = btn.dataset.v;
+      slot().shapeMode = (v === 'line' || v === 'mix') ? v : 'fill';
+      texSlotFields[i] = null;
+      texSlotTiles[i] = null;
+      row.querySelectorAll('.tl-chips button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.v === slot().shapeMode);
+      });
+    });
+    const bindNum = function (cls, key, div, pct) {
+      const el = q(cls), out = q(cls + '-v');
+      el.addEventListener('input', function () {
+        const raw = parseFloat(el.value);
+        slot()[key] = raw / div;
+        if (out) out.textContent = pct ? (Math.round(raw) + '%') : String(Math.round(raw));
+        texSlotFields[i] = null;
+        texSlotTiles[i] = null;
+      });
+    };
+    bindNum('tl-size', 'size', 1, false);
+    bindNum('tl-line', 'line', 1, false);
+    bindNum('tl-density', 'density', 100, true);
+    bindNum('tl-gapx', 'gapX', 100, true);
+    bindNum('tl-gapy', 'gapY', 100, true);
+    bindNum('tl-jits', 'jitSize', 100, true);
+    bindNum('tl-jita', 'jitAngle', 100, true);
+    bindNum('tl-jitp', 'jitPos', 100, true);
+  });
+}
+
+function syncTexLayersUI() {
+  ['place', 'paint'].forEach(function (side) {
+    const box = document.getElementById(side + 'TexLayers');
+    if (!box || box.dataset.built !== '1') return;
+    const ls = texLayersForSide(side);
+    box.querySelectorAll('.tex-layer').forEach(function (row) {
+      const i = parseInt(row.dataset.i, 10);
+      const sl = ls[i] || texDefaultLayers()[0];
+      const q = function (cls) { return row.querySelector('.' + cls); };
+      const setRange = function (cls, v, pct) {
+        const el = q(cls);
+        if (!el) return;
+        const s = String(Math.round(v));
+        if (el.value !== s) el.value = s;
+        const out = q(cls + '-v');
+        if (out) out.textContent = pct ? (Math.round(v) + '%') : String(Math.round(v));
+      };
+
+      const raw = Math.round((sl.on || 0) * 100);
+      const rng = q('tl-range');
+      if (rng.value !== String(raw)) rng.value = String(raw);
+      q('tl-val').textContent = raw + '%';
+
+      const mode = q('tl-mode');
+      if (mode.value !== (sl.mode || 'multiply')) mode.value = sl.mode || 'multiply';
+      const col = q('tl-color');
+      if (col.value !== (sl.color || '#000000')) col.value = sl.color || '#000000';
+      const reg = q('tl-region');
+      const rv = String(sl.region || 1);
+      if (reg.value !== rv) reg.value = rv;
+
+      const shape = q('tl-shape');
+      const shv = sl.shape || 'random';
+      if (shape.value !== shv) shape.value = shv;
+      const sm = sl.shapeMode || 'fill';
+      row.querySelectorAll('.tl-chips button').forEach(function (b) {
+        b.classList.toggle('on', b.dataset.v === sm);
+      });
+
+      setRange('tl-size', (sl.size != null ? sl.size : 48), false);
+      setRange('tl-line', (sl.line != null ? sl.line : 6), false);
+      setRange('tl-density', (sl.density != null ? sl.density : 1) * 100, true);
+      setRange('tl-gapx', (sl.gapX != null ? sl.gapX : 2) * 100, true);
+      setRange('tl-gapy', (sl.gapY != null ? sl.gapY : 2) * 100, true);
+      setRange('tl-jits', (sl.jitSize || 0) * 100, true);
+      setRange('tl-jita', (sl.jitAngle || 0) * 100, true);
+      setRange('tl-jitp', (sl.jitPos || 0) * 100, true);
     });
   });
-  setTexMode(cfg.texMode);
+}
 
-  /* 5 个自定义形状槽位（放置 / 绘画各一套 UI，共用同一份数据） */
-  buildTexSlotsUI();
+(function initMixTexPanels() {
+  /* ★ 每个面板的滑杆只改「自己那一侧」的作用域，不再和另一侧互相镜像 */
+  TEX_RANGE_DEFS.forEach(function (def) {
+    const name = def[0], key = def[1], div = def[2];
+    ['place', 'paint'].forEach(function (side) {
+      const el = document.getElementById(side + name);
+      if (!el) return;
+      const out = document.getElementById(side + name + 'Val');
+      el.addEventListener('input', function () {
+        const raw = parseFloat(el.value);
+        scopeStore(texSideScope(side))[key] = raw / div;
+        if (out) out.textContent = (div === 1) ? String(Math.round(raw)) : (Math.round(raw) + '%');
+        texKey = '';
+      });
+    });
+  });
+
+  /* 形状下拉：只改自己那一侧 */
+  ['place', 'paint'].forEach(function (side) {
+    const sel = document.getElementById(side + 'TexShape');
+    if (!sel) return;
+    sel.addEventListener('change', function () {
+      const st = scopeStore(texSideScope(side));
+      st.texShape = sel.value;
+      texKey = '';
+      if (sel.value !== 'custom' && selecting && selectingTarget === 'texSlot') exitSelectionMode();
+      syncTexShapeUI();
+    });
+  });
+
+  /* 肌理形状的成形方式：线 / 填充 / 混合 */
+  ['place', 'paint'].forEach(function (side) {
+    const box = document.getElementById(side + 'TexMode');
+    if (!box) return;
+    box.addEventListener('click', function (e) {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const st = scopeStore(texSideScope(side));
+      st.texMode = (btn.dataset.v === 'line' || btn.dataset.v === 'mix') ? btn.dataset.v : 'fill';
+      texKey = '';
+      syncTexModeChips();
+    });
+  });
+
+  /* 叠加模式下拉 + 叠加色：只改自己那一侧作用域 */
+  ['place', 'paint'].forEach(function (side) {
+    const modeEl = document.getElementById(side + 'TexAddMode');
+    if (modeEl) {
+      modeEl.addEventListener('change', function () {
+        scopeStore(texSideScope(side)).texAddMode = modeEl.value;
+        texKey = '';
+      });
+    }
+    const colEl = document.getElementById(side + 'TexAddColor');
+    if (colEl) {
+      colEl.addEventListener('input', function () {
+        scopeStore(texSideScope(side)).texAddColor = colEl.value;
+        texKey = '';
+      });
+    }
+  });
+
+  /* 5 个自定义形状槽位（两个面板各一套 UI，数据按作用域分开） */
+  buildTexLayersUI('place');
+  buildTexLayersUI('paint');
+  syncMixTexUI();
 })();
 
 /* ---- 锐化面板（快捷键 5） ---- */
